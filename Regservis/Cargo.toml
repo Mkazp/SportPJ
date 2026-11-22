@@ -1,0 +1,4 @@
+[workspace]
+members = ["services/accounts-service"]
+resolver = "2"
+

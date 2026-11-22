@@ -1,0 +1,107 @@
+{
+  "info": {
+    "_postman_id": "8c05b993-2ad6-4a25-9996-900000000002",
+    "name": "Smart Strength Accounts",
+    "description": "Accounts API. Set initData to a fresh exact Telegram.WebApp.initData; no bypass is provided.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Telegram login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"initData\": \"{{initData}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/telegram"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('token pair and user returned', () => { pm.expect(json.accessToken).to.be.a('string'); pm.expect(json.refreshToken).to.be.a('string'); pm.expect(json.user.id).to.be.a('string'); });",
+            "pm.environment.set('accessToken', json.accessToken);",
+            "pm.environment.set('refreshToken', json.refreshToken);"
+          ] } }]
+        },
+        {
+          "name": "Refresh",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/refresh"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.expect(json.tokenType).to.eql('Bearer');",
+            "pm.environment.set('accessToken', json.accessToken);",
+            "pm.environment.set('refreshToken', json.refreshToken);"
+          ] } }]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 204', () => pm.response.to.have.status(204));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Get me",
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/users/me" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.test('profile shape', () => { const j = pm.response.json(); pm.expect(j.id).to.be.a('string'); pm.expect(j.trainingProfileCompleted).to.be.a('boolean'); });"] } }]
+        },
+        {
+          "name": "Update display name",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"displayName\": \"Спортсмен\"\n}" },
+            "url": "{{baseUrl}}/api/v1/users/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().displayName).to.eql('Спортсмен');"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Training Profile",
+      "item": [
+        {
+          "name": "Get training profile",
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/users/me/training-profile" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().userId).to.be.a('string');"] } }]
+        },
+        {
+          "name": "Replace training profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3\n}" },
+            "url": "{{baseUrl}}/api/v1/users/me/training-profile"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "const j = pm.response.json(); pm.expect(j.workoutsPerWeek).to.eql(3); pm.expect(j.updatedAt).to.be.a('string');"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        { "name": "Liveness", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health/live" }, "event": [{ "listen": "test", "script": { "exec": ["pm.test('live', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().service).to.eql('accounts-service');"] } }] },
+        { "name": "Readiness", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health/ready" }, "event": [{ "listen": "test", "script": { "exec": ["pm.test('ready', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().status).to.eql('ready');"] } }] }
+      ]
+    }
+  ]
+}
