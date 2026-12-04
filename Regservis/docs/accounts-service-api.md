@@ -1,24 +1,24 @@
-# Accounts Service: API and entity reference
+# Accounts Service: справочник API и сущностей
 
-The machine-readable source of truth is [`contracts/accounts.openapi.yaml`](../contracts/accounts.openapi.yaml). Operational and architecture guidance is in [`services/accounts-service/README.md`](../services/accounts-service/README.md).
+Машиночитаемый источник контракта — [`contracts/accounts.openapi.yaml`](../contracts/accounts.openapi.yaml). Архитектура и эксплуатация описаны в [`services/accounts-service/README.md`](../services/accounts-service/README.md).
 
-## Endpoints
+## Маршруты
 
-| Method | Path | Authentication | Purpose |
+| Метод | Путь | Авторизация | Назначение |
 |---|---|---|---|
-| POST | `/api/v1/auth/telegram` | Telegram `initData` in body | Verify signature, create/find user, create session |
-| POST | `/api/v1/auth/refresh` | Opaque refresh token | Atomically rotate session token pair |
-| POST | `/api/v1/auth/logout` | Bearer JWT + refresh token | Revoke one session |
-| GET | `/api/v1/users/me` | Bearer JWT | Read current account and completion flag |
-| PATCH | `/api/v1/users/me` | Bearer JWT | Change only `displayName` |
-| GET | `/api/v1/users/me/training-profile` | Bearer JWT | Read nullable initial parameters |
-| PUT | `/api/v1/users/me/training-profile` | Bearer JWT | Fully replace nullable initial parameters |
-| GET | `/api/v1/health/live` | None | Process liveness |
-| GET | `/api/v1/health/ready` | None | PostgreSQL readiness |
+| POST | `/api/v1/auth/telegram` | Telegram `initData` в теле | Проверка подписи, создание/поиск пользователя и сессии |
+| POST | `/api/v1/auth/refresh` | Непрозрачный refresh-токен | Атомарная ротация пары токенов |
+| POST | `/api/v1/auth/logout` | Bearer JWT + refresh token | Отзыв одной сессии |
+| GET | `/api/v1/users/me` | Bearer JWT | Текущий аккаунт и флаг заполненности |
+| PATCH | `/api/v1/users/me` | Bearer JWT | Изменение только `displayName` |
+| GET | `/api/v1/users/me/training-profile` | Bearer JWT | Чтение исходных параметров; допускается null |
+| PUT | `/api/v1/users/me/training-profile` | Bearer JWT | Полная замена исходных параметров |
+| GET | `/api/v1/health/live` | Не требуется | Проверка работы процесса |
+| GET | `/api/v1/health/ready` | Не требуется | Готовность с проверкой PostgreSQL |
 
-All JSON DTOs use `camelCase`. Dates are UTC ISO 8601 strings, IDs are UUID strings, and protected endpoints derive the user exclusively from JWT `sub`.
+JSON использует `camelCase`. Даты — строки ISO 8601 UTC, идентификаторы — строки UUID. Защищённые маршруты определяют пользователя только по проверенному JWT `sub`. Примеры запросов и ожидаемые коды — в [инструкции Postman](postman-guide.md).
 
-## Entities and relationships
+## Сущности и связи
 
 ```text
 users (1) ───── (1) training_profiles
@@ -30,21 +30,21 @@ users (1) ───── (1) training_profiles
 
 ### `users`
 
-| Field | Type | Rules |
+| Поле | Тип | Правила |
 |---|---|---|
-| `id` | UUID | Primary key, generated |
-| `telegram_id` | BIGINT | Positive, unique, immutable through API |
-| `username` | VARCHAR(64), null | Verified Telegram username |
-| `display_name` | VARCHAR(128) | Nonblank; only public editable account field |
-| `avatar_url` | TEXT, null | Verified Telegram photo URL |
-| `status` | VARCHAR(16) | `active` or `blocked` |
-| `created_at`, `updated_at` | TIMESTAMPTZ | UTC lifecycle timestamps |
+| `id` | UUID | Первичный ключ, генерируется |
+| `telegram_id` | BIGINT | Положительный, уникальный, неизменяемый через API |
+| `username` | VARCHAR(64), null | Имя пользователя из проверенных данных Telegram |
+| `display_name` | VARCHAR(128) | Непустое; единственное редактируемое поле аккаунта в API |
+| `avatar_url` | TEXT, null | URL фото из проверенных данных Telegram |
+| `status` | VARCHAR(16) | `active` или `blocked` |
+| `created_at`, `updated_at` | TIMESTAMPTZ | Время создания и обновления в UTC |
 
 ### `training_profiles`
 
-| Field | Type | Rules |
+| Поле | Тип | Правила |
 |---|---|---|
-| `user_id` | UUID | Primary key and FK to `users` |
+| `user_id` | UUID | Первичный и внешний ключ к `users` |
 | `age` | SMALLINT, null | 14–100 |
 | `sex` | VARCHAR(32), null | `male`, `female`, `other` |
 | `height_cm` | SMALLINT, null | 100–250 |
@@ -52,17 +52,17 @@ users (1) ───── (1) training_profiles
 | `experience_level` | VARCHAR(32), null | `beginner`, `intermediate`, `advanced` |
 | `goal` | VARCHAR(32), null | `build_muscle`, `gain_strength`, `lose_weight`, `general_fitness` |
 | `workouts_per_week` | SMALLINT, null | 1–7 |
-| `updated_at` | TIMESTAMPTZ | Last full replacement |
+| `updated_at` | TIMESTAMPTZ | Время последней полной замены |
 
 ### `auth_sessions`
 
-| Field | Type | Rules |
+| Поле | Тип | Правила |
 |---|---|---|
-| `id` | UUID | Primary key |
-| `user_id` | UUID | FK to `users`; indexed |
-| `refresh_token_hash` | TEXT | Unique 64-character SHA-256 digest; plaintext is never stored |
-| `expires_at` | TIMESTAMPTZ | Must be after creation |
-| `revoked_at` | TIMESTAMPTZ, null | Set on logout; null for non-revoked session |
-| `created_at` | TIMESTAMPTZ | Session creation time |
+| `id` | UUID | Первичный ключ |
+| `user_id` | UUID | Внешний ключ к `users`; индекс |
+| `refresh_token_hash` | TEXT | Уникальный SHA-256-хеш из 64 символов; исходный токен не хранится |
+| `expires_at` | TIMESTAMPTZ | Срок действия; позже времени создания |
+| `revoked_at` | TIMESTAMPTZ, null | Устанавливается при выходе; null для неотозванной сессии |
+| `created_at` | TIMESTAMPTZ | Время создания сессии |
 
-Workout programs, exercises, strength metrics, workout history, and rounding settings are intentionally absent. Their unapproved proposed interface is documented separately in [`contracts/workouts-profile.contract.md`](../contracts/workouts-profile.contract.md).
+Программы, упражнения, силовые показатели, история и настройки округления принадлежат Workout Service. Их предлагаемый контракт, требующий согласования, описан отдельно в [`contracts/workouts-profile.contract.md`](../contracts/workouts-profile.contract.md).

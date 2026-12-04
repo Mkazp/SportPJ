@@ -1,25 +1,25 @@
-# Smart Strength Workout Profile API — proposed contract
+# API профиля Workout Service — предлагаемый контракт (proposed contract)
 
-Status: **proposal, not implemented by Accounts Service**. The routes below belong to Workout Service and require agreement with its developer. An API Gateway/BFF may combine these results with Accounts data for the profile screen.
+Статус: **предложение, ожидающее согласования с разработчиком Workout Service**. Accounts Service не реализует эти маршруты и не хранит соответствующие данные. В будущем Gateway/BFF может объединять их с профилем аккаунта для экрана пользователя.
 
-All routes use `Authorization: Bearer <accessToken>` and the authenticated `sub`; they must not accept another user's ID.
+Все маршруты предполагают `Authorization: Bearer <accessToken>` и определение пользователя по проверенному `sub`. Совместимость JWT между сервисами требует согласования.
 
-## Proposed routes
+## Предлагаемые маршруты
 
-- `GET /api/v1/training/me/active-program` returns `{ "programId": "uuid", "durationWeeks": 9, "currentWeek": 1, "status": "active" }` or JSON `null` when no program is active.
-- `GET /api/v1/training/me/strength-metrics` returns the Workout-owned strength metrics. Exact metric names, units, revision strategy, and empty-state response remain to be agreed.
-- `PUT /api/v1/training/me/strength-metrics` replaces/updates metrics according to the future agreed schema.
-- `GET /api/v1/training/me/weight-rounding` returns `{ "items": [{ "exerciseId": "uuid", "exerciseName": "Жим штанги лёжа", "roundingStepKg": 2.5 }] }`.
-- `PUT /api/v1/training/me/weight-rounding` accepts `{ "items": [{ "exerciseId": "uuid", "roundingStepKg": 3.0 }] }` and returns `{ "success": true, "updatedCount": 1 }`.
-- `GET /api/v1/training/me/history` returns the authenticated user's workout history; pagination and item schema remain to be agreed.
+- `GET /api/v1/training/me/active-program` → `{ "programId": "uuid", "durationWeeks": 9, "currentWeek": 1, "status": "active" }` или JSON `null`, если программы нет.
+- `GET /api/v1/training/me/strength-metrics` → силовые показатели. Названия, единицы, версии и пустое состояние нужно согласовать.
+- `PUT /api/v1/training/me/strength-metrics` → изменение показателей по будущей согласованной схеме.
+- `GET /api/v1/training/me/weight-rounding` → `{ "items": [{ "exerciseId": "uuid", "exerciseName": "Жим штанги лёжа", "roundingStepKg": 2.5 }] }`.
+- `PUT /api/v1/training/me/weight-rounding` принимает `{ "items": [{ "exerciseId": "uuid", "roundingStepKg": 3.0 }] }`, возвращает `{ "success": true, "updatedCount": 1 }`.
+- `GET /api/v1/training/me/history` → история текущего пользователя; схема элементов и пагинация требуют согласования.
 
-## Proposed rounding rules awaiting agreement
+## Предлагаемые правила округления
 
-- The step belongs to a `(user, exercise)` pair.
-- Design examples are 2.5 kg for bench press, 5 kg for leg press, and 1 kg for lateral raises.
-- UI `+`/`−` changes the step by 0.5 kg; proposed allowed range is 0.5–20 kg.
-- PUT atomically changes only listed exercises.
-- Changing settings never rewrites completed workouts.
-- Future recommendations round to the nearest step multiple, with exact halves rounded up.
+- Шаг индивидуален для пары `(пользователь, упражнение)`.
+- Примеры макета: жим лёжа — 2,5 кг, жим ногами — 5 кг, махи в стороны — 1 кг.
+- UI `+`/`−` меняет шаг на 0,5 кг; предлагаемый диапазон — 0,5–20 кг.
+- PUT атомарно обновляет только перечисленные упражнения.
+- Изменение настроек не переписывает завершённые тренировки.
+- Будущие рекомендации округляются до ближайшего кратного шагу, при равенстве — вверх.
 
-Open questions: authorization issuer/audience compatibility, error envelope, strength-metric schema and units, history pagination, idempotency/versioning, and ownership of the exercise display name.
+Все правила пока являются предложениями. Открытые вопросы: issuer/audience JWT, формат ошибок, единицы показателей, история и пагинация, идемпотентность/версии, источник названия упражнения.

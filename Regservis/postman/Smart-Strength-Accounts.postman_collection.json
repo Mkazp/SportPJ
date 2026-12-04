@@ -2,105 +2,941 @@
   "info": {
     "_postman_id": "8c05b993-2ad6-4a25-9996-900000000002",
     "name": "Smart Strength Accounts",
-    "description": "Accounts API. Set initData to a fresh exact Telegram.WebApp.initData; no bypass is provided.",
+    "description": "Smart Strength — Accounts API для фронтенда. Инструкция: docs/frontend-integration.md. Импортируйте коллекцию и Smart-Strength-Development.postman_environment.json. По умолчанию baseUrl=http://localhost:18081 — нужен SSH-туннель. Examples иллюстрируют контракт и не являются результатами live-проверок. Секреты бота/БД/JWT не нужны клиенту. Logout выполняйте последним.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Authentication",
+      "name": "Авторизация",
       "item": [
         {
-          "name": "Telegram login",
+          "name": "Вход через Telegram",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"initData\": \"{{initData}}\"\n}" },
-            "url": "{{baseUrl}}/api/v1/auth/telegram"
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"initData\": \"{{initData}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/telegram",
+            "description": "Передайте точную строку Telegram.WebApp.initData из Mini App этого же бота. Токен бота фронтенду не нужен. initData действует 600 секунд по умолчанию. После HTTP 200 скрипт сохраняет accessToken и refreshToken в активном окружении.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('status is 200', () => pm.response.to.have.status(200));",
-            "const json = pm.response.json();",
-            "pm.test('token pair and user returned', () => { pm.expect(json.accessToken).to.be.a('string'); pm.expect(json.refreshToken).to.be.a('string'); pm.expect(json.user.id).to.be.a('string'); });",
-            "pm.environment.set('accessToken', json.accessToken);",
-            "pm.environment.set('refreshToken', json.refreshToken);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Получены токены и пользователь', () => { pm.expect(json.accessToken).to.be.a('string'); pm.expect(json.refreshToken).to.be.a('string'); pm.expect(json.user.id).to.be.a('string'); });",
+                  "if (pm.response.code === 200 && json.accessToken && json.refreshToken) {",
+                  "  pm.environment.set('accessToken', json.accessToken);",
+                  "  pm.environment.set('refreshToken', json.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — Первый вход (пример)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"initData\": \"{{initData}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/telegram",
+                "description": "Передайте точную строку Telegram.WebApp.initData из Mini App этого же бота. Токен бота фронтенду не нужен. initData действует 600 секунд по умолчанию. После HTTP 200 скрипт сохраняет accessToken и refreshToken в активном окружении.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"EXAMPLE_ONLY_NOT_A_VALID_JWT\",\n  \"refreshToken\": \"EXAMPLE_ONLY_NOT_A_VALID_REFRESH_TOKEN\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 900,\n  \"isNewUser\": true,\n  \"user\": {\n    \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n    \"telegramId\": 123456789,\n    \"displayName\": \"Спортсмен\",\n    \"username\": null,\n    \"avatarUrl\": null\n  }\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            },
+            {
+              "name": "401 — Невалидный или просроченный initData (пример)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"initData\": \"{{initData}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/telegram",
+                "description": "Передайте точную строку Telegram.WebApp.initData из Mini App этого же бота. Токен бота фронтенду не нужен. initData действует 600 секунд по умолчанию. После HTTP 200 скрипт сохраняет accessToken и refreshToken в активном окружении.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"Требуется авторизация\"\n  }\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            }
+          ]
         },
         {
-          "name": "Refresh",
+          "name": "Обновить токены",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
-            "url": "{{baseUrl}}/api/v1/auth/refresh"
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/refresh",
+            "description": "Отправьте текущий refreshToken. После HTTP 200 замените ОБА токена. Старый refreshToken становится недействительным. На фронтенде выполняйте refresh последовательно: один общий Promise для одновременно полученных 401.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('status is 200', () => pm.response.to.have.status(200));",
-            "const json = pm.response.json();",
-            "pm.expect(json.tokenType).to.eql('Bearer');",
-            "pm.environment.set('accessToken', json.accessToken);",
-            "pm.environment.set('refreshToken', json.refreshToken);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.expect(json.tokenType).to.eql('Bearer');",
+                  "if (pm.response.code === 200 && json.accessToken && json.refreshToken) {",
+                  "  pm.environment.set('accessToken', json.accessToken);",
+                  "  pm.environment.set('refreshToken', json.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — Новая пара токенов (пример)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/refresh",
+                "description": "Отправьте текущий refreshToken. После HTTP 200 замените ОБА токена. Старый refreshToken становится недействительным. На фронтенде выполняйте refresh последовательно: один общий Promise для одновременно полученных 401.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"EXAMPLE_ONLY_NOT_A_VALID_JWT\",\n  \"refreshToken\": \"EXAMPLE_ONLY_NOT_A_VALID_REFRESH_TOKEN\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 900\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            },
+            {
+              "name": "401 — Токен истёк, отозван или уже использован (пример)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/refresh",
+                "description": "Отправьте текущий refreshToken. После HTTP 200 замените ОБА токена. Старый refreshToken становится недействительным. На фронтенде выполняйте refresh последовательно: один общий Promise для одновременно полученных 401.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"Требуется авторизация\"\n  }\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            }
+          ]
         },
         {
-          "name": "Logout",
+          "name": "Выход",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
-            "url": "{{baseUrl}}/api/v1/auth/logout"
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/logout",
+            "description": "Выполняйте последним. Нужны Bearer accessToken и refreshToken этой сессии в теле. Ответ 204 без JSON. Уже выпущенный JWT может действовать до exp.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
           },
-          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 204', () => pm.response.to.have.status(204));"] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Статус 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 — Сессия отозвана (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/logout",
+                "description": "Выполняйте последним. Нужны Bearer accessToken и refreshToken этой сессии в теле. Ответ 204 без JSON. Уже выпущенный JWT может действовать до exp.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": "",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            },
+            {
+              "name": "401 — Нет авторизации или токен не принадлежит сессии (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/logout",
+                "description": "Выполняйте последним. Нужны Bearer accessToken и refreshToken этой сессии в теле. Ответ 204 без JSON. Уже выпущенный JWT может действовать до exp.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"Требуется авторизация\"\n  }\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Profile",
+      "name": "Профиль",
       "item": [
         {
-          "name": "Get me",
-          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/users/me" },
-          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.test('profile shape', () => { const j = pm.response.json(); pm.expect(j.id).to.be.a('string'); pm.expect(j.trainingProfileCompleted).to.be.a('boolean'); });"] } }]
+          "name": "Мой профиль",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "description": "Только текущий пользователь из Bearer JWT. trainingProfileCompleted=true, когда все семь тренировочных полей заполнены.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Структура профиля', () => { const j = pm.response.json(); pm.expect(j.id).to.be.a('string'); pm.expect(j.trainingProfileCompleted).to.be.a('boolean'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — Профиль до заполнения параметров (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/users/me",
+                "description": "Только текущий пользователь из Bearer JWT. trainingProfileCompleted=true, когда все семь тренировочных полей заполнены.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"telegramId\": 123456789,\n  \"displayName\": \"Спортсмен\",\n  \"avatarUrl\": null,\n  \"trainingProfileCompleted\": false,\n  \"createdAt\": \"2026-11-25T20:20:00Z\"\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            },
+            {
+              "name": "200 — Профиль после заполнения параметров (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/users/me",
+                "description": "Только текущий пользователь из Bearer JWT. trainingProfileCompleted=true, когда все семь тренировочных полей заполнены.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"telegramId\": 123456789,\n  \"displayName\": \"Спортсмен\",\n  \"avatarUrl\": null,\n  \"trainingProfileCompleted\": true,\n  \"createdAt\": \"2026-11-25T20:20:00Z\"\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            },
+            {
+              "name": "401 — Нет Bearer JWT (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/users/me",
+                "description": "Только текущий пользователь из Bearer JWT. trainingProfileCompleted=true, когда все семь тренировочных полей заполнены.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"Требуется авторизация\"\n  }\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            }
+          ]
         },
         {
-          "name": "Update display name",
+          "name": "Изменить имя",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"displayName\": \"Спортсмен\"\n}" },
-            "url": "{{baseUrl}}/api/v1/users/me"
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Спортсмен\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "description": "Разрешён только displayName: 1–128 символов после trim. Не передавайте id, telegramId, status, createdAt или null.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
           },
-          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().displayName).to.eql('Спортсмен');"] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) { const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw)); pm.test('Сохранено отправленное имя', () => pm.expect(pm.response.json().displayName).to.eql(sent.displayName.trim())); }"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — Имя обновлено (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"displayName\": \"Спортсмен\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/users/me",
+                "description": "Разрешён только displayName: 1–128 символов после trim. Не передавайте id, telegramId, status, createdAt или null.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"telegramId\": 123456789,\n  \"displayName\": \"Спортсмен\",\n  \"avatarUrl\": null,\n  \"trainingProfileCompleted\": false,\n  \"createdAt\": \"2026-11-25T20:20:00Z\"\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            },
+            {
+              "name": "422 — Пустое имя (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"displayName\": \"   \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/users/me",
+                "description": "Разрешён только displayName: 1–128 символов после trim. Не передавайте id, telegramId, status, createdAt или null.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Недопустимые данные\",\n    \"details\": {\n      \"displayName\": \"must contain 1 to 128 characters\"\n    }\n  }\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Training Profile",
+      "name": "Тренировочный профиль",
       "item": [
         {
-          "name": "Get training profile",
-          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/users/me/training-profile" },
-          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().userId).to.be.a('string');"] } }]
+          "name": "Получить параметры",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me/training-profile",
+            "description": "Возвращает userId, все семь параметров (могут быть null) и updatedAt. Не включает активную программу, историю или силовые результаты.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().userId).to.be.a('string');"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — Параметры ещё не заполнены (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/users/me/training-profile",
+                "description": "Возвращает userId, все семь параметров (могут быть null) и updatedAt. Не включает активную программу, историю или силовые результаты.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"age\": null,\n  \"sex\": null,\n  \"heightCm\": null,\n  \"weightKg\": null,\n  \"experienceLevel\": null,\n  \"goal\": null,\n  \"workoutsPerWeek\": null,\n  \"updatedAt\": \"2026-11-25T20:20:00Z\"\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            },
+            {
+              "name": "200 — Заполненные параметры (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/users/me/training-profile",
+                "description": "Возвращает userId, все семь параметров (могут быть null) и updatedAt. Не включает активную программу, историю или силовые результаты.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3,\n  \"updatedAt\": \"2026-11-25T20:20:00Z\"\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            }
+          ]
         },
         {
-          "name": "Replace training profile",
+          "name": "Заменить параметры",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3\n}" },
-            "url": "{{baseUrl}}/api/v1/users/me/training-profile"
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/users/me/training-profile",
+            "description": "Полная замена: пропущенные поля и null очищают значения. Возраст 14–100, рост 100–250 см, вес 20–400 кг, частота 1–7. Передавайте все сохраняемые поля.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
           },
-          "event": [{ "listen": "test", "script": { "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "const j = pm.response.json(); pm.expect(j.workoutsPerWeek).to.eql(3); pm.expect(j.updatedAt).to.be.a('string');"] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json(); pm.expect(j.workoutsPerWeek).to.eql(3); pm.expect(j.updatedAt).to.be.a('string');"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — Параметры сохранены (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/users/me/training-profile",
+                "description": "Полная замена: пропущенные поля и null очищают значения. Возраст 14–100, рост 100–250 см, вес 20–400 кг, частота 1–7. Передавайте все сохраняемые поля.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3,\n  \"updatedAt\": \"2026-11-25T20:20:00Z\"\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            },
+            {
+              "name": "422 — Недопустимый возраст (пример)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"age\": 13\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/users/me/training-profile",
+                "description": "Полная замена: пропущенные поля и null очищают значения. Возраст 14–100, рост 100–250 см, вес 20–400 кг, частота 1–7. Передавайте все сохраняемые поля.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Недопустимые данные\",\n    \"details\": {\n      \"age\": \"must be between 14 and 100\"\n    }\n  }\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Health",
+      "name": "Проверка состояния",
       "item": [
-        { "name": "Liveness", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health/live" }, "event": [{ "listen": "test", "script": { "exec": ["pm.test('live', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().service).to.eql('accounts-service');"] } }] },
-        { "name": "Readiness", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health/ready" }, "event": [{ "listen": "test", "script": { "exec": ["pm.test('ready', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().status).to.eql('ready');"] } }] }
+        {
+          "name": "Проверка процесса",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/health/live",
+            "description": "Без авторизации; проверяет работу процесса.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Процесс работает', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().service).to.eql('accounts-service');"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — Процесс работает (пример)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/health/live",
+                "description": "Без авторизации; проверяет работу процесса.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"service\": \"accounts-service\"\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            }
+          ]
+        },
+        {
+          "name": "Готовность сервиса",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/health/ready",
+            "description": "Без авторизации; дополнительно проверяет PostgreSQL. 503 возвращает объект status/service, а не общий error.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Сервис готов', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().status).to.eql('ready');"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — Сервис готов (пример)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/health/ready",
+                "description": "Без авторизации; дополнительно проверяет PostgreSQL. 503 возвращает объект status/service, а не общий error.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"ready\",\n  \"service\": \"accounts-service\"\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            },
+            {
+              "name": "503 — Нет соединения с БД (пример)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/health/ready",
+                "description": "Без авторизации; дополнительно проверяет PostgreSQL. 503 возвращает объект status/service, а не общий error.\n\nСохранённые Examples — иллюстрации контракта, не результаты live-запросов. Токены EXAMPLE_ONLY не работают."
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"unavailable\",\n  \"service\": \"accounts-service\"\n}",
+              "_postman_previewlanguage": "json",
+              "cookie": []
+            }
+          ]
+        }
       ]
     }
   ]

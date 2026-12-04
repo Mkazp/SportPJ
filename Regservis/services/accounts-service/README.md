@@ -1,98 +1,91 @@
-# Smart Strength Accounts Service
+# Smart Strength — сервис аккаунтов
 
-Rust/Axum REST service that owns Telegram identity, automatic account creation, server-side refresh sessions, the user-facing account profile, and initial personal/training parameters. It deliberately does **not** own programs, exercises, strength results, workout history, or weight-rounding rules; those are Workout Service data described only in `contracts/workouts-profile.contract.md`.
+REST-сервис на Rust/Axum хранит Telegram-идентификатор, аккаунт, серверные refresh-сессии, профиль и исходные персональные/тренировочные параметры. Программы, упражнения, силовые результаты, история тренировок и округление весов принадлежат Workout Service.
 
-## Architecture and data ownership
+Практические инструкции: [Postman и тестовые вызовы](../../docs/postman-guide.md), [установка на VPS](../../docs/vps-deployment.md), [описание API и БД](../../docs/accounts-service-api.md).
 
-The service uses a lightweight ports-and-adapters structure:
+## Архитектура и паттерны
 
-- `domain` contains users, training profiles, enums, invariants, and typed errors without Axum or SQLx.
-- `application/AuthService` coordinates verified Telegram identity, idempotent registration, token issuance, refresh rotation, and logout.
-- `application/ProfileFacade` coordinates user and training-profile reads so `trainingProfileCompleted` is computed consistently, and validates writes before persistence.
-- `ports` defines repository, Telegram verifier, and access-token interfaces. Constructor injection lets tests replace all three.
-- `adapters/telegram/TelegramAuthAdapter` is the Adapter pattern: it validates Telegram's external format and maps only verified fields into the domain model.
-- `adapters/postgres/PostgresAccountRepository` is the Repository pattern and contains parameterized SQL; HTTP handlers contain no SQL.
-- `adapters/http` maps REST DTOs, bearer authentication, and errors to the application layer.
+- `domain` — модели, перечисления, бизнес-ограничения и ошибки без Axum/SQLx.
+- `application/AuthService` — вход, идемпотентная регистрация, выпуск токенов, обновление и завершение сессий.
+- `application/ProfileFacade` — паттерн Facade: объединяет чтение пользователя и тренировочного профиля, вычисляет заполненность и проверяет изменения.
+- `ports` — интерфейсы репозитория, проверки Telegram и JWT. Dependency Injection через конструкторы позволяет подменять зависимости в тестах.
+- `adapters/telegram/TelegramAuthAdapter` — паттерн Adapter: проверяет внешний формат Telegram и преобразует подтверждённые данные во внутреннюю модель.
+- `adapters/postgres/PostgresAccountRepository` — паттерн Repository: параметризованные SQL-запросы и транзакции.
+- `adapters/http` — маршруты, DTO, извлечение Bearer JWT и преобразование ошибок в JSON.
 
-The registration transaction uses `INSERT ... ON CONFLICT DO NOTHING` followed by a new-statement read inside the transaction. PostgreSQL's unique `telegram_id` constraint serializes concurrent first logins, and the second statement observes the winning row. A blank `training_profiles` row is created with each new user, so GET always has a stable object with nullable values.
+Регистрация использует транзакцию: `INSERT ... ON CONFLICT DO NOTHING`, затем чтение отдельным запросом. Уникальность `telegram_id` обеспечивает единственную запись при конкурентных первых входах. При регистрации создаётся пустая строка `training_profiles`. Повторный вход обновляет Telegram username/avatar, сохраняя выбранное пользователем имя.
 
-Refresh tokens are 256 random bits, returned once, and stored only as SHA-256 digests. SHA-256 is suitable here because the source is high-entropy random data rather than a password. Rotation is one conditional `UPDATE ... RETURNING`, making two concurrent uses mutually exclusive. Logout revokes only the supplied session. Already issued JWTs remain valid until their short `exp`; there is no JWT blacklist in this MVP.
+Refresh-токен содержит 256 случайных бит; в БД хранится только SHA-256-хеш. Ротация выполняется одним условным `UPDATE ... RETURNING`: из двух конкурентных обновлений старого токена проходит одно. Logout отзывает указанную сессию; выданные JWT действуют до `exp`.
 
-## Database schema
+## Профиль и данные
 
-`users` has UUID `id`, unique positive `telegram_id`, optional Telegram username/avatar, editable nonblank `display_name`, `active|blocked` status, and UTC timestamps. `training_profiles.user_id` is a one-to-one FK with cascade deletion; every training input is nullable and constrained in SQL. `auth_sessions` is many-to-one to users, stores a unique 64-character refresh digest, expiry/revocation, and is indexed by user plus active expiry. See `migrations/202611220001_create_accounts.sql` for the authoritative constraints.
+Таблицы: `users`, `training_profiles` (один к одному) и `auth_sessions` (много к одному). Внешние ключи используют `ON DELETE CASCADE`. Поля и ограничения описаны в [справочнике](../../docs/accounts-service-api.md); схема задаётся [миграцией](migrations/202611220001_create_accounts.sql).
 
-The profile is complete only when all seven fields are non-null: age, sex, height, weight, experience, goal, and workouts per week. PUT is full replacement: omitted or JSON `null` fields become SQL NULL. Ranges are age 14–100, height 100–250 cm, weight 20–400 kg, and workouts 1–7. Enums are identical in Rust, SQL, and OpenAPI.
+Профиль заполнен, когда все семь параметров имеют значения: возраст, пол, рост, вес, опыт, цель, частота тренировок. PUT заменяет весь набор: отсутствующее поле или JSON `null` очищает значение. Возраст: 14–100; рост: 100–250 см; вес: 20–400 кг; тренировки: 1–7 в неделю. PATCH аккаунта допускает только `displayName`, непустое после удаления пробелов по краям, до 128 символов.
 
-## Configuration
+## Переменные окружения
 
-Rust 1.88+, PostgreSQL 17 (or a compatible supported version), and a real Telegram bot token are required. Copy the root `.env.example`; never commit `.env`.
+| Переменная | Назначение / значение по умолчанию |
+|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Создание БД в Compose; задайте свои значения |
+| `DATABASE_URL` | Подключение при запуске через Cargo; Compose формирует URL самостоятельно |
+| `TELEGRAM_BOT_TOKEN` | Токен бота, через которого открывается Mini App |
+| `JWT_SECRET` | Случайный секрет; код проверяет минимум 32 байта, случайность обеспечивает оператор |
+| `JWT_ISSUER`, `JWT_AUDIENCE` | `smart-strength-accounts`, `smart-strength-api` |
+| `ACCESS_TOKEN_TTL_SECONDS` | 900 секунд |
+| `REFRESH_TOKEN_TTL_SECONDS` | 2592000 секунд (30 дней) |
+| `TELEGRAM_AUTH_TTL_SECONDS` | 600 секунд |
+| `TELEGRAM_FUTURE_SKEW_SECONDS` | Допустимое опережение часов Telegram: 30 секунд |
+| `SERVER_HOST`, `SERVER_PORT` | `0.0.0.0:8081`; Compose фиксирует эти значения |
+| `RUST_LOG` | `info,tower_http=info` |
+| `CORS_ALLOWED_ORIGINS` | Адреса фронтенда через запятую; по умолчанию `http://localhost:5173` |
+| `DATABASE_MAX_CONNECTIONS` | 10; текущий Compose использует значение по умолчанию |
 
-Important variables are `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `JWT_SECRET` (at least 32 random bytes), `JWT_ISSUER`, `JWT_AUDIENCE`, token TTLs, Telegram initData TTL/skew, bind address, CORS origins, log filter, and pool size. Production secrets should come from the orchestrator's secret manager, not an image, Compose file, shell history, or source control. Rotate an HMAC JWT secret by deploying a planned multi-key verification window or accepting that old access tokens become invalid; this MVP accepts one active key.
+Шаблон — [`.env.example`](../../.env.example). Бинарник не загружает `.env` автоматически: при запуске через Cargo экспортируйте переменные в окружение процесса. В production используйте хранилище секретов; не включайте токены в образ или Git.
 
-## Local run
+## Запуск
 
-With Docker from the repository root:
+Для контейнеров нужны Docker Engine/Desktop и Compose v2. Для Cargo — Rust 1.88 и доступная PostgreSQL. Команды из корня проекта:
 
-```bash
-cp .env.example .env
-# replace POSTGRES_PASSWORD, TELEGRAM_BOT_TOKEN and JWT_SECRET
-docker compose --env-file .env -f infrastructure/compose.yaml up --build
-curl http://localhost:8081/api/v1/health/live
-curl http://localhost:8081/api/v1/health/ready
+```powershell
+Copy-Item .env.example .env
+notepad .env
+docker compose --env-file .env -f infrastructure/compose.yaml up -d --build
+docker compose --env-file .env -f infrastructure/compose.yaml ps
+curl.exe http://localhost:8081/api/v1/health/live
+curl.exe http://localhost:8081/api/v1/health/ready
 ```
 
-PostgreSQL is internal-only; only `127.0.0.1:8081` is published. With a separately running database:
+API опубликован на `127.0.0.1:8081`, PostgreSQL наружу не опубликован. Для Cargo настройте отдельную локальную БД, экспортируйте `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `JWT_SECRET` и выполните `cargo run -p accounts-service`. Значение `localhost:5432` из `.env.example` не даёт доступа к закрытой Compose-БД.
 
-```bash
-cargo run -p accounts-service
-```
+## Миграции и безопасность входа
 
-The binary runs embedded SQLx migrations before accepting traffic. That is convenient for one local instance. In multi-replica production, run the same migration set once as a controlled release job before scaling the application; do not let uncontrolled replicas race migrations.
+Бинарник применяет встроенные SQLx-миграции перед открытием HTTP-порта. Текущий запуск рассчитан на одну реплику. Для нескольких реплик сначала организуйте отдельный контролируемый этап миграций; отдельной команды `migrate-only` сейчас нет.
 
-## Telegram login
+Telegram-адаптер сортирует поля, строит data-check-string, выводит ключ через `HMAC_SHA256(key="WebAppData", data=bot_token)` и сравнивает HMAC в постоянном времени. Проверяются дубликаты, обязательные поля, JSON пользователя, TTL и будущая дата. Размер тела ограничен 16 КиБ. Отправлять нужно исходную строку `Telegram.WebApp.initData`; получение описано в [инструкции Postman](../../docs/postman-guide.md).
 
-The frontend must send the exact raw `window.Telegram.WebApp.initData` string to `POST /api/v1/auth/telegram`. Never send `initDataUnsafe`, a client-supplied Telegram ID, a parsed/re-encoded query, or log the payload. Obtain current initData by opening the real Mini App through the configured bot; it expires after 600 seconds by default. There is no production bypass endpoint.
+JWT использует фиксированный HS256 с проверкой `iss`, `aud`, `exp`, `sub`, `nbf`. При смене единственного `JWT_SECRET` ранее выданные access-токены перестанут проходить проверку; refresh-сессии сохраняются. Одновременная поддержка нескольких ключей пока не реализована.
 
-```bash
-curl -X POST http://localhost:8081/api/v1/auth/telegram \
-  -H 'Content-Type: application/json' \
-  --data '{"initData":"<fresh exact Telegram.WebApp.initData>"}'
-```
-
-The adapter applies Telegram's Mini Apps HMAC-SHA-256 algorithm: sorted data-check fields, `HMAC_SHA256(key="WebAppData", data=bot_token)` as the secret key, and constant-time MAC verification. It rejects missing/duplicate fields, malformed user JSON, stale/future auth dates, and payloads over 16 KiB. Tokens and initData are never intentionally logged.
-
-## API and Postman
-
-The canonical API is `contracts/accounts.openapi.yaml`. Import `postman/Smart-Strength-Accounts.postman_collection.json` and `postman/Smart-Strength-Local.postman_environment.json`, select the environment, paste a fresh exact initData only into the login request body, and run Authentication first. Scripts save returned access/refresh tokens and assert key fields. PATCH `/users/me` accepts only `displayName`; unknown/protected fields are rejected. All protected routes derive identity only from verified JWT `sub`.
-
-## Checks and tests
+## Проверки и CI
 
 ```bash
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 cargo test --all-targets
-cargo build --release -p accounts-service
+cargo build --locked --release -p accounts-service
 ```
 
-Unit tests use in-memory ports and a test-only Telegram signature helper—there is no HTTP test bypass. The ignored `sqlx::test` requires an isolated PostgreSQL admin URL and creates/drops its own test database:
+Модульные и HTTP-тесты используют подменённые зависимости. Тестовый verifier доступен в тестах, публичного обхода входа нет. PostgreSQL-тест по умолчанию пропускается; нужен отдельный тестовый сервер и пользователь с правом создания БД. На Linux:
 
 ```bash
 DATABASE_URL=postgres://accounts_test:accounts_test@localhost:5432/accounts_test cargo test -p accounts-service --test postgres_integration -- --include-ignored
 ```
 
-Never point it at production. CI starts an isolated PostgreSQL service, runs unit and included integration tests, validates formatting/clippy/release, builds the image, and validates Compose with dummy non-production values. Pull requests receive no production secrets.
+SQLx создаёт и удаляет изолированные тестовые БД. Не указывайте production-сервер. CI запускает PostgreSQL, Rust-проверки, интеграционный тест, сборку образа и проверку Compose с тестовыми переменными. Наличие workflow не означает, что он уже успешно выполнен.
 
-## Deployment and operations
+## Эксплуатация и ограничения
 
-Terminate public HTTPS at a maintained reverse proxy/load balancer and keep the service/database networks private. Set exact Mini App origins in CORS. Use immutable image tags, health probes, resource limits, log collection without request secrets, and a controlled migration job. Docker alone is not a secure deployment.
+HTTPS, обновления, backup/restore и откат описаны в [инструкции VPS](../../docs/vps-deployment.md). Откат приложения не отменяет применённую схему БД; для несовместимых изменений нужен отдельный план.
 
-Before upgrade, run and verify a PostgreSQL backup such as `pg_dump -Fc`; periodically test restore into an isolated database with `pg_restore`. Roll back the application by redeploying the previous immutable image. Applied database migrations are forward-only and are **not** automatically rolled back; incompatible schema changes need an explicit expand/migrate/contract plan.
-
-## Assumptions and known limits
-
-- HS256 is fixed and validation pins algorithm, issuer, audience, expiry, subject, and not-before. A managed asymmetric key set is a future scaling option.
-- Display name is initialized from Telegram once and thereafter user-editable; repeat Telegram logins refresh username/avatar without overwriting the chosen display name.
-- Sessions are per login/device. Logout does not revoke other sessions or already-issued access tokens.
-- Rate limiting, distributed abuse controls, key rotation with multiple active keys, session inventory, and friends are outside this MVP and should be added at gateway/service level before a public launch.
-- Workout endpoints are proposals only. Exercise identity/display ownership, strength units, history pagination, error compatibility, and rounding semantics still require agreement with the Workout team.
+В MVP отсутствуют blacklist JWT, список устройств, друзья, ограничение частоты запросов и поддержка нескольких JWT-ключей. API тренировок описан как [предлагаемый контракт](../../contracts/workouts-profile.contract.md) и требует согласования с командой Workout Service.

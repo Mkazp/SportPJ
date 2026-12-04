@@ -1,28 +1,28 @@
 openapi: 3.1.0
 info:
-  title: Smart Strength Accounts API
+  title: Smart Strength — API аккаунтов
   version: 1.0.0
-  description: Accounts, Telegram authentication, sessions, and initial training profile.
+  description: Аккаунты, вход через Telegram, сессии и исходный тренировочный профиль.
   license:
     name: MIT
 servers:
   - url: http://localhost:8081
 security: []
 tags:
-  - name: Authentication
-    description: Telegram login and server-side session lifecycle.
-  - name: Profile
-    description: Current authenticated account.
-  - name: Training Profile
-    description: Initial personal and training parameters owned by Accounts.
-  - name: Health
-    description: Process and dependency health probes.
+  - name: Авторизация
+    description: Вход через Telegram и управление серверными сессиями.
+  - name: Профиль
+    description: Текущий авторизованный аккаунт.
+  - name: Тренировочный профиль
+    description: Исходные персональные и тренировочные параметры Accounts.
+  - name: Проверка состояния
+    description: Проверка процесса и зависимостей.
 paths:
   /api/v1/auth/telegram:
     post:
       operationId: telegramLogin
-      tags: [Authentication]
-      summary: Verify Telegram initData and log in or register
+      tags: [Авторизация]
+      summary: Проверить Telegram initData и выполнить вход или регистрацию
       requestBody:
         required: true
         content:
@@ -36,7 +36,7 @@ paths:
             example: { initData: "query_id=...&user=...&auth_date=...&hash=..." }
       responses:
         '200':
-          description: Authenticated
+          description: Вход выполнен
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResponse' }
@@ -47,8 +47,8 @@ paths:
   /api/v1/auth/refresh:
     post:
       operationId: refreshSession
-      tags: [Authentication]
-      summary: Atomically rotate a refresh token
+      tags: [Авторизация]
+      summary: Атомарно обновить refresh-токен
       requestBody:
         required: true
         content:
@@ -56,7 +56,7 @@ paths:
             schema: { $ref: '#/components/schemas/RefreshRequest' }
       responses:
         '200':
-          description: Rotated token pair
+          description: Обновлённая пара токенов
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TokenPair' }
@@ -65,8 +65,8 @@ paths:
   /api/v1/auth/logout:
     post:
       operationId: logoutSession
-      tags: [Authentication]
-      summary: Revoke the supplied session refresh token
+      tags: [Авторизация]
+      summary: Отозвать refresh-токен указанной сессии
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -74,18 +74,18 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/RefreshRequest' }
       responses:
-        '204': { description: Session revoked }
+        '204': { description: Сессия отозвана }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/users/me:
     get:
       operationId: getCurrentUser
-      tags: [Profile]
-      summary: Get the authenticated user
+      tags: [Профиль]
+      summary: Получить текущего пользователя
       security: [{ bearerAuth: [] }]
       responses:
         '200':
-          description: Current profile
+          description: Текущий профиль
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MyProfile' }
@@ -93,8 +93,8 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
       operationId: updateCurrentUser
-      tags: [Profile]
-      summary: Update the authenticated user's editable fields
+      tags: [Профиль]
+      summary: Изменить разрешённые поля текущего пользователя
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -108,7 +108,7 @@ paths:
                 displayName: { type: string, minLength: 1, maxLength: 128 }
       responses:
         '200':
-          description: Updated profile
+          description: Обновлённый профиль
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MyProfile' }
@@ -118,20 +118,20 @@ paths:
   /api/v1/users/me/training-profile:
     get:
       operationId: getCurrentTrainingProfile
-      tags: [Training Profile]
-      summary: Get initial personal and training parameters
+      tags: [Тренировочный профиль]
+      summary: Получить исходные персональные и тренировочные параметры
       security: [{ bearerAuth: [] }]
       responses:
         '200':
-          description: Stable object; unset values are null
+          description: Объект фиксированной структуры; незаполненные поля равны null
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TrainingProfile' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     put:
       operationId: replaceCurrentTrainingProfile
-      tags: [Training Profile]
-      summary: Fully replace initial parameters; omitted fields become null
+      tags: [Тренировочный профиль]
+      summary: Полностью заменить исходные параметры; пропущенные поля равны null
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -141,7 +141,7 @@ paths:
             example: { age: 24, sex: male, heightCm: 180, weightKg: 78.5, experienceLevel: intermediate, goal: build_muscle, workoutsPerWeek: 3 }
       responses:
         '200':
-          description: Saved profile
+          description: Сохранённый профиль
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TrainingProfile' }
@@ -151,23 +151,23 @@ paths:
   /api/v1/health/live:
     get:
       operationId: getLiveness
-      tags: [Health]
-      summary: Process liveness; does not query PostgreSQL
+      tags: [Проверка состояния]
+      summary: Работа процесса без запроса к PostgreSQL
       responses:
         '200':
-          description: Live
+          description: Процесс работает
           content: { application/json: { schema: { $ref: '#/components/schemas/Health' }, example: { status: ok, service: accounts-service } } }
   /api/v1/health/ready:
     get:
       operationId: getReadiness
-      tags: [Health]
-      summary: Readiness including PostgreSQL
+      tags: [Проверка состояния]
+      summary: Готовность с проверкой PostgreSQL
       responses:
         '200':
-          description: Ready
+          description: Сервис готов
           content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } }
         '503':
-          description: PostgreSQL unavailable
+          description: PostgreSQL недоступна
           content: { application/json: { schema: { $ref: '#/components/schemas/Health' }, example: { status: unavailable, service: accounts-service } } }
 components:
   securitySchemes:
@@ -176,12 +176,12 @@ components:
       scheme: bearer
       bearerFormat: JWT
   responses:
-    BadRequest: { description: Malformed request, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    Unauthorized: { description: Invalid or missing credentials, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    Forbidden: { description: Account is blocked, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    NotFound: { description: Resource not found, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    ValidationError: { description: Business validation failed, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    InternalError: { description: Internal error, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    BadRequest: { description: Некорректный формат запроса, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    Unauthorized: { description: Учётные данные отсутствуют или недействительны, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    Forbidden: { description: Аккаунт заблокирован, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    NotFound: { description: Ресурс не найден, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    ValidationError: { description: Ошибка бизнес-валидации, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    InternalError: { description: Внутренняя ошибка, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
   schemas:
     UserSummary:
       type: object
@@ -197,7 +197,7 @@ components:
       required: [accessToken, refreshToken, tokenType, expiresIn]
       properties:
         accessToken: { type: string }
-        refreshToken: { type: string, description: High-entropy opaque token returned once }
+        refreshToken: { type: string, description: Случайный непрозрачный токен; возвращается однократно }
         tokenType: { type: string, const: Bearer }
         expiresIn: { type: integer, example: 900 }
     AuthResponse:
@@ -236,13 +236,19 @@ components:
         goal: { type: [string, 'null'], enum: [build_muscle, gain_strength, lose_weight, general_fitness, null] }
         workoutsPerWeek: { type: [integer, 'null'], minimum: 1, maximum: 7 }
     TrainingProfile:
-      allOf:
-        - { $ref: '#/components/schemas/TrainingProfileInput' }
-        - type: object
-          required: [userId, updatedAt]
-          properties:
-            userId: { type: string, format: uuid }
-            updatedAt: { type: string, format: date-time }
+      type: object
+      additionalProperties: false
+      required: [userId, age, sex, heightCm, weightKg, experienceLevel, goal, workoutsPerWeek, updatedAt]
+      properties:
+        userId: { type: string, format: uuid }
+        age: { type: [integer, 'null'], minimum: 14, maximum: 100 }
+        sex: { type: [string, 'null'], enum: [male, female, other, null] }
+        heightCm: { type: [integer, 'null'], minimum: 100, maximum: 250 }
+        weightKg: { type: [number, 'null'], minimum: 20, maximum: 400 }
+        experienceLevel: { type: [string, 'null'], enum: [beginner, intermediate, advanced, null] }
+        goal: { type: [string, 'null'], enum: [build_muscle, gain_strength, lose_weight, general_fitness, null] }
+        workoutsPerWeek: { type: [integer, 'null'], minimum: 1, maximum: 7 }
+        updatedAt: { type: string, format: date-time }
     Health:
       type: object
       required: [status, service]

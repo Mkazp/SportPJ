@@ -1,0 +1,12 @@
+# Используется вместе с compose.yaml; добавляет сеть для публикации HTTP-порта.
+services:
+  accounts-db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Заполните POSTGRES_PASSWORD в локальном .env}
+  accounts-service:
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD:?Заполните POSTGRES_PASSWORD в локальном .env}@accounts-db:5432/${POSTGRES_DB}
+    networks: [accounts-internal, accounts-access]
+
+networks:
+  accounts-access: {}
