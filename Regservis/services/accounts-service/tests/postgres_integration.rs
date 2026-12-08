@@ -23,6 +23,24 @@ async fn migration_user_uniqueness_and_session_rotation(pool: PgPool) {
     let second = second.unwrap_or_else(|_| unreachable!());
     assert_ne!(first.is_new, second.is_new);
     assert_eq!(first.user.id, second.user.id);
+    let creator = accounts_service::domain::CreatorProfile {
+        user_id: first.user.id,
+        headline: "Тренер".into(),
+        bio: "Силовые тренировки".into(),
+        updated_at: Utc::now(),
+    };
+    repository
+        .save_creator_profile(&creator)
+        .await
+        .unwrap_or_else(|_| unreachable!());
+    assert_eq!(
+        repository
+            .creator_profile(first.user.id)
+            .await
+            .unwrap_or_else(|_| unreachable!())
+            .map(|p| p.headline),
+        Some("Тренер".into())
+    );
 
     let old_hash = hash_refresh_token(&"a".repeat(64));
     let new_hash = hash_refresh_token(&"b".repeat(64));

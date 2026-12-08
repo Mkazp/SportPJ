@@ -8,6 +8,18 @@ use crate::domain::{
 
 #[async_trait]
 pub trait AccountRepository: Send + Sync {
+    async fn creator_profile(
+        &self,
+        _user_id: Uuid,
+    ) -> Result<Option<crate::domain::CreatorProfile>, AppError> {
+        Ok(None)
+    }
+    async fn save_creator_profile(
+        &self,
+        _profile: &crate::domain::CreatorProfile,
+    ) -> Result<crate::domain::CreatorProfile, AppError> {
+        Err(AppError::Unavailable)
+    }
     async fn upsert_telegram_user(
         &self,
         input: &VerifiedTelegramUser,

@@ -1,0 +1,8 @@
+# Isolated smoke deployment: do not bind the user's normal local Accounts port.
+services:
+  accounts-service:
+    ports: !override ['127.0.0.1:58081:8081']
+  marketplace-service:
+    ports: !override ['127.0.0.1:58082:8082']
+    environment:
+      PUBLIC_BASE_URL: http://localhost:58082

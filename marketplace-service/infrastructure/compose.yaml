@@ -1,0 +1,47 @@
+# VPS: starts only Marketplace; existing Accounts V2 stays in its own project.
+name: smart-strength-marketplace
+services:
+  marketplace-db:
+    image: postgres:17.2-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${MARKETPLACE_DB:-smart_strength_marketplace}
+      POSTGRES_USER: ${MARKETPLACE_DB_USER:-marketplace_app}
+      POSTGRES_PASSWORD: ${MARKETPLACE_DB_PASSWORD:?Configure marketplace password}
+    volumes: [marketplace-db-data:/var/lib/postgresql/data]
+    networks: [marketplace-internal]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  marketplace-service:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      marketplace-db: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgres://${MARKETPLACE_DB_USER:-marketplace_app}:${MARKETPLACE_DB_PASSWORD}@marketplace-db:5432/${MARKETPLACE_DB:-smart_strength_marketplace}
+      ACCOUNTS_URL: ${ACCOUNTS_URL:-http://accounts-service:8081}
+      ACCOUNTS_SERVICE_KEY: ${ACCOUNTS_SERVICE_KEY:?Configure shared service key}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Configure bot token}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:?Configure webhook secret}
+      PLAYBACK_SECRET: ${PLAYBACK_SECRET:?Configure playback secret}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Configure public HTTPS API URL}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-1073741824}
+      PLATFORM_FEE_BPS: ${PLATFORM_FEE_BPS:-0}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes: [marketplace-media:/media]
+    ports: ['127.0.0.1:8082:8082']
+    networks: [marketplace-internal,accounts-access]
+networks:
+  marketplace-internal: {internal: true}
+  accounts-access:
+    external: true
+    name: ${ACCOUNTS_NETWORK:-smart-strength_accounts-access}
+volumes:
+  marketplace-db-data: {}
+  marketplace-media: {}

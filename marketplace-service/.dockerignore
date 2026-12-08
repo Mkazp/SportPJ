@@ -1,0 +1,13 @@
+.env
+.env.*
+target
+media
+tests
+.git
+*.md
+docs
+contracts
+postman
+infrastructure
+scripts
+handoff

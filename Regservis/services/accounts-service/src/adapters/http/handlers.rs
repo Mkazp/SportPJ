@@ -10,7 +10,10 @@ use axum::{
 use chrono::Utc;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
-use tower_http::{cors::CorsLayer, trace::TraceLayer};
+use tower_http::{
+    cors::{Any, CorsLayer},
+    trace::TraceLayer,
+};
 use uuid::Uuid;
 
 use crate::{
@@ -29,12 +32,25 @@ pub struct AppState {
 }
 
 pub fn router(state: AppState, allowed_origins: &[String]) -> Result<Router, AppError> {
+    router_with_service_key(state, allowed_origins, None)
+}
+
+pub fn router_with_service_key(
+    state: AppState,
+    allowed_origins: &[String],
+    service_key: Option<String>,
+) -> Result<Router, AppError> {
     let mut cors = CorsLayer::new()
         .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::PUT])
         .allow_headers([AUTHORIZATION, axum::http::header::CONTENT_TYPE]);
-    for origin in allowed_origins {
-        let value = HeaderValue::from_str(origin).map_err(|_| AppError::Internal)?;
-        cors = cors.allow_origin(value);
+    if allowed_origins.iter().any(|v| v == "*") {
+        cors = cors.allow_origin(Any);
+    } else {
+        let origins = allowed_origins
+            .iter()
+            .map(|origin| HeaderValue::from_str(origin).map_err(|_| AppError::Internal))
+            .collect::<Result<Vec<_>, _>>()?;
+        cors = cors.allow_origin(origins);
     }
     Ok(Router::new()
         .route("/api/v1/auth/telegram", post(telegram_login))
@@ -47,10 +63,19 @@ pub fn router(state: AppState, allowed_origins: &[String]) -> Result<Router, App
         )
         .route("/api/v1/health/live", get(liveness))
         .route("/api/v1/health/ready", get(readiness))
+        .route("/api/v2/auth/telegram", post(telegram_login))
+        .route("/api/v2/auth/refresh", post(refresh))
+        .route("/api/v2/auth/logout", post(logout))
+        .route("/api/v2/users/me", get(get_me).patch(update_me))
+        .route(
+            "/api/v2/users/me/training-profile",
+            get(get_training_profile).put(put_training_profile),
+        )
+        .with_state(state.clone())
+        .merge(super::v2::router(state, service_key))
         .layer(DefaultBodyLimit::max(16_384))
         .layer(cors)
-        .layer(TraceLayer::new_for_http())
-        .with_state(state))
+        .layer(TraceLayer::new_for_http()))
 }
 
 #[derive(Clone, Copy)]

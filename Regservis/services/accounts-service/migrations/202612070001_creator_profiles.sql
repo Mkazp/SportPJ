@@ -1,0 +1,6 @@
+CREATE TABLE creator_profiles (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    headline VARCHAR(120) NOT NULL DEFAULT '',
+    bio VARCHAR(2000) NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

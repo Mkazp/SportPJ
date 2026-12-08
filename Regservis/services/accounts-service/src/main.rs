@@ -2,7 +2,7 @@ use std::{net::SocketAddr, sync::Arc};
 
 use accounts_service::{
     adapters::{
-        http::{router, AppState},
+        http::{router_with_service_key, AppState},
         postgres::PostgresAccountRepository,
         telegram::TelegramAuthAdapter,
     },
@@ -54,7 +54,7 @@ async fn run() -> Result<(), AppError> {
         config.refresh_token_ttl_seconds,
     )?);
     let profile = Arc::new(ProfileFacade::new(repository.clone()));
-    let app = router(
+    let app = router_with_service_key(
         AppState {
             auth,
             profile,
@@ -62,6 +62,9 @@ async fn run() -> Result<(), AppError> {
             tokens,
         },
         &config.cors_allowed_origins,
+        std::env::var("ACCOUNTS_SERVICE_KEY")
+            .ok()
+            .filter(|v| v.len() >= 32),
     )?;
     let address = SocketAddr::from((config.server_host, config.server_port));
     let listener = tokio::net::TcpListener::bind(address)

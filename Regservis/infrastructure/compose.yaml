@@ -28,6 +28,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@accounts-db:5432/${POSTGRES_DB}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
       JWT_SECRET: ${JWT_SECRET}
+      ACCOUNTS_SERVICE_KEY: ${ACCOUNTS_SERVICE_KEY:-}
       JWT_ISSUER: ${JWT_ISSUER:-smart-strength-accounts}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-smart-strength-api}
       ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
@@ -40,9 +41,10 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
     ports:
       - "127.0.0.1:8081:8081"
-    networks: [accounts-internal]
+    networks: [accounts-internal, accounts-access]
 
 networks:
+  accounts-access: {}
   accounts-internal:
     internal: true
 

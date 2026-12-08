@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+target/
+media/
+handoff/*.zip
+handoff/*.tar.gz
+handoff/*.tmp
+**/__pycache__/

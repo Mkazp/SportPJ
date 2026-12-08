@@ -1,5 +1,7 @@
 # Smart Strength — сервис аккаунтов
 
+Обновление V2 для маркетплейса: V1 сохранён; добавлены `/api/v2/auth/*`, `/api/v2/users/me`, `/api/v2/users/me/training-profile`, профиль автора и служебная introspection. Для интеграции задайте ACCOUNTS_SERVICE_KEY (>=32 байт) одинаковым в Accounts/Marketplace. Общие инструкции — [архитектура маркетплейса](../../../marketplace-service/docs/marketplace-architecture.md), [Accounts V2 OpenAPI](../../../marketplace-service/contracts/accounts-v2.openapi.json). JWT_SECRET маркетплейсу не передаётся. CORS теперь корректно поддерживает несколько origins и `*` для разработки.
+
 REST-сервис на Rust/Axum хранит Telegram-идентификатор, аккаунт, серверные refresh-сессии, профиль и исходные персональные/тренировочные параметры. Программы, упражнения, силовые результаты, история тренировок и округление весов принадлежат Workout Service.
 
 Практические инструкции: [Postman и тестовые вызовы](../../docs/postman-guide.md), [установка на VPS](../../docs/vps-deployment.md), [описание API и БД](../../docs/accounts-service-api.md).

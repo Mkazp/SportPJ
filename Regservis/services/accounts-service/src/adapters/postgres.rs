@@ -117,6 +117,40 @@ impl PostgresAccountRepository {
 
 #[async_trait]
 impl AccountRepository for PostgresAccountRepository {
+    async fn creator_profile(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<crate::domain::CreatorProfile>, AppError> {
+        let row: Option<(Uuid, String, String, DateTime<Utc>)> = sqlx::query_as(
+            "SELECT user_id, headline, bio, updated_at FROM creator_profiles WHERE user_id=$1",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(map_sqlx)?;
+        Ok(row.map(
+            |(user_id, headline, bio, updated_at)| crate::domain::CreatorProfile {
+                user_id,
+                headline,
+                bio,
+                updated_at,
+            },
+        ))
+    }
+
+    async fn save_creator_profile(
+        &self,
+        profile: &crate::domain::CreatorProfile,
+    ) -> Result<crate::domain::CreatorProfile, AppError> {
+        let (user_id,headline,bio,updated_at):(Uuid,String,String,DateTime<Utc>)=sqlx::query_as("INSERT INTO creator_profiles (user_id, headline, bio) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO UPDATE SET headline=$2,bio=$3,updated_at=now() RETURNING user_id,headline,bio,updated_at")
+            .bind(profile.user_id).bind(&profile.headline).bind(&profile.bio).fetch_one(&self.pool).await.map_err(map_sqlx)?;
+        Ok(crate::domain::CreatorProfile {
+            user_id,
+            headline,
+            bio,
+            updated_at,
+        })
+    }
     async fn upsert_telegram_user(
         &self,
         input: &VerifiedTelegramUser,
@@ -236,7 +270,7 @@ impl AccountRepository for PostgresAccountRepository {
         expires_at: DateTime<Utc>,
     ) -> Result<Option<RotatedSession>, AppError> {
         let user_id = sqlx::query_scalar::<_, Uuid>(
-            "UPDATE auth_sessions SET refresh_token_hash=$2, expires_at=$3 WHERE refresh_token_hash=$1 AND revoked_at IS NULL AND expires_at > now() RETURNING user_id",
+            "UPDATE auth_sessions SET refresh_token_hash=$2, expires_at=$3 WHERE refresh_token_hash=$1 AND revoked_at IS NULL AND expires_at > now() AND EXISTS (SELECT 1 FROM users WHERE users.id=auth_sessions.user_id AND users.status='active') RETURNING user_id",
         )
         .bind(old_hash)
         .bind(new_hash)

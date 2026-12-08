@@ -1,0 +1,2332 @@
+{
+  "info": {
+    "name": "Smart Strength — Accounts V2 и Marketplace",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ручной сценарий: вход автора; курс/2 урока; загрузка MP4 binary; publish; вход другого пользователя; checkout; Telegram openInvoice; подтверждение webhook; order/library/playback. Платёжный webhook и service key не нужны фронтенду. Окружение пустое. На одном домене accountsUrl=marketplaceUrl. Архивирование выполнять последним."
+  },
+  "item": [
+    {
+      "name": "01 Accounts V2",
+      "item": [
+        {
+          "name": "Вход автора / покупателя",
+          "request": {
+            "method": "POST",
+            "url": "{{accountsUrl}}/api/v2/auth/telegram",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"initData\": \"{{initData}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Вход/регистрация Telegram. Передайте точный initData. Секрет бота не нужен клиенту.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const j=pm.response.json();pm.environment.set('accessToken',j.accessToken);pm.environment.set('refreshToken',j.refreshToken);pm.environment.set('creatorId',j.user.id);}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{accountsUrl}}/api/v2/auth/telegram",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"initData\": \"{{initData}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Вход/регистрация Telegram. Передайте точный initData. Секрет бота не нужен клиенту.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"accessToken\": \"EXAMPLE_NOT_A_VALID_JWT\",\n  \"refreshToken\": \"EXAMPLE_NOT_A_VALID_REFRESH_TOKEN\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 900,\n  \"isNewUser\": true,\n  \"user\": {\n    \"id\": \"550e8400-e29b-41d4-a716-446655440001\",\n    \"telegramId\": 123456789,\n    \"displayName\": \"Автор\",\n    \"username\": null,\n    \"avatarUrl\": null\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Профиль V2",
+          "request": {
+            "method": "GET",
+            "url": "{{accountsUrl}}/api/v2/users/me",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Профиль аккаунта; V2 совместим с V1.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{accountsUrl}}/api/v2/users/me",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Профиль аккаунта; V2 совместим с V1.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"telegramId\": 123456789,\n  \"displayName\": \"Автор\",\n  \"avatarUrl\": null,\n  \"trainingProfileCompleted\": false,\n  \"createdAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Мой профиль автора",
+          "request": {
+            "method": "GET",
+            "url": "{{accountsUrl}}/api/v2/users/me/creator-profile",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Профиль автора принадлежит Accounts. Публичный ответ не содержит telegramId.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{accountsUrl}}/api/v2/users/me/creator-profile",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Профиль автора принадлежит Accounts. Публичный ответ не содержит telegramId.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"displayName\": \"Автор\",\n  \"avatarUrl\": null,\n  \"creatorProfile\": {\n    \"userId\": \"550e8400-e29b-41d4-a716-446655440001\",\n    \"headline\": \"Тренер\",\n    \"bio\": \"Авторские видеотренировки\",\n    \"updatedAt\": \"2026-12-07T12:00:00Z\"\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Сохранить профиль автора",
+          "request": {
+            "method": "PUT",
+            "url": "{{accountsUrl}}/api/v2/users/me/creator-profile",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"headline\": \"Тренер\",\n  \"bio\": \"Авторские видеотренировки\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Профиль автора принадлежит Accounts. Публичный ответ не содержит telegramId.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{accountsUrl}}/api/v2/users/me/creator-profile",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"headline\": \"Тренер\",\n  \"bio\": \"Авторские видеотренировки\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Профиль автора принадлежит Accounts. Публичный ответ не содержит telegramId.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"headline\": \"Тренер\",\n  \"bio\": \"Авторские видеотренировки\",\n  \"updatedAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Публичная карточка автора",
+          "request": {
+            "method": "GET",
+            "url": "{{accountsUrl}}/api/v2/users/{{creatorId}}/creator",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Профиль автора принадлежит Accounts. Публичный ответ не содержит telegramId.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{accountsUrl}}/api/v2/users/{{creatorId}}/creator",
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Профиль автора принадлежит Accounts. Публичный ответ не содержит telegramId.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"displayName\": \"Автор\",\n  \"avatarUrl\": null,\n  \"creatorProfile\": {\n    \"userId\": \"550e8400-e29b-41d4-a716-446655440001\",\n    \"headline\": \"Тренер\",\n    \"bio\": \"Авторские видеотренировки\",\n    \"updatedAt\": \"2026-12-07T12:00:00Z\"\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Refresh V2",
+          "request": {
+            "method": "POST",
+            "url": "{{accountsUrl}}/api/v2/auth/refresh",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Обновление с атомарной ротацией. После успеха замените оба токена.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const j=pm.response.json();pm.environment.set('accessToken',j.accessToken);pm.environment.set('refreshToken',j.refreshToken);}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{accountsUrl}}/api/v2/auth/refresh",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Обновление с атомарной ротацией. После успеха замените оба токена.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"accessToken\": \"EXAMPLE_NOT_A_VALID_JWT\",\n  \"refreshToken\": \"EXAMPLE_NOT_A_VALID_REFRESH_TOKEN\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 900\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Logout V2 — последним",
+          "request": {
+            "method": "POST",
+            "url": "{{accountsUrl}}/api/v2/auth/logout",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Завершение сессии, 204 без тела. Выполнить последним.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{accountsUrl}}/api/v2/auth/logout",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Завершение сессии, 204 без тела. Выполнить последним.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "cookie": [],
+              "body": "",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Изменить имя V2",
+          "request": {
+            "method": "PATCH",
+            "url": "{{accountsUrl}}/api/v2/users/me",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "V2 совместим с V1: разрешено только displayName. Неизвестные/защищённые поля отклоняются.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Спортсмен\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "PATCH",
+                "url": "{{accountsUrl}}/api/v2/users/me",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "V2 совместим с V1: разрешено только displayName. Неизвестные/защищённые поля отклоняются.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"displayName\": \"Спортсмен\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"telegramId\": 123456789,\n  \"displayName\": \"Автор\",\n  \"avatarUrl\": null,\n  \"trainingProfileCompleted\": false,\n  \"createdAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Исходный тренировочный профиль V2",
+          "request": {
+            "method": "GET",
+            "url": "{{accountsUrl}}/api/v2/users/me/training-profile",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Исходные параметры Accounts, не история/программы Workout Service."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{accountsUrl}}/api/v2/users/me/training-profile",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Исходные параметры Accounts, не история/программы Workout Service."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3,\n  \"updatedAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Заменить исходные параметры V2",
+          "request": {
+            "method": "PUT",
+            "url": "{{accountsUrl}}/api/v2/users/me/training-profile",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Полная замена: пропущенное поле очищается в null.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{accountsUrl}}/api/v2/users/me/training-profile",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Полная замена: пропущенное поле очищается в null.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"age\": 24,\n  \"sex\": \"male\",\n  \"heightCm\": 180,\n  \"weightKg\": 78.5,\n  \"experienceLevel\": \"intermediate\",\n  \"goal\": \"build_muscle\",\n  \"workoutsPerWeek\": 3,\n  \"updatedAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Кабинет автора",
+      "item": [
+        {
+          "name": "Создать курс",
+          "request": {
+            "method": "POST",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Силовая база\",\n  \"description\": \"Техника и тренировочные видео\",\n  \"category\": \"strength\",\n  \"level\": \"beginner\",\n  \"priceXtr\": 100,\n  \"coverUrl\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Операция владельца курса. PUT заменяет метаданные draft. Для платной публикации нужны все готовые видео и минимум один бесплатный и один платный урок.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.environment.set('courseId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Силовая база\",\n  \"description\": \"Техника и тренировочные видео\",\n  \"category\": \"strength\",\n  \"level\": \"beginner\",\n  \"priceXtr\": 100,\n  \"coverUrl\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Операция владельца курса. PUT заменяет метаданные draft. Для платной публикации нужны все готовые видео и минимум один бесплатный и один платный урок.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"title\": \"Силовая база\",\n  \"description\": \"Техника и тренировочные видео\",\n  \"category\": \"strength\",\n  \"level\": \"beginner\",\n  \"priceXtr\": 100,\n  \"coverUrl\": null,\n  \"status\": \"draft\",\n  \"createdAt\": \"2026-12-07T12:00:00Z\",\n  \"updatedAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Мои курсы",
+          "request": {
+            "method": "GET",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses?limit=20&offset=0",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Список с limit/offset/hasMore. Каталог только published, кабинет только свои, библиотека только оплаченные.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses?limit=20&offset=0",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Список с limit/offset/hasMore. Каталог только published, кабинет только свои, библиотека только оплаченные.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n      \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n      \"title\": \"Силовая база\",\n      \"description\": \"Техника и тренировочные видео\",\n      \"category\": \"strength\",\n      \"level\": \"beginner\",\n      \"priceXtr\": 100,\n      \"coverUrl\": null,\n      \"status\": \"published\",\n      \"createdAt\": \"2026-12-07T12:00:00Z\",\n      \"updatedAt\": \"2026-12-07T12:00:00Z\"\n    }\n  ],\n  \"limit\": 20,\n  \"offset\": 0,\n  \"hasMore\": false\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Изменить черновик",
+          "request": {
+            "method": "PUT",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Силовая база\",\n  \"description\": \"Техника и тренировочные видео\",\n  \"category\": \"strength\",\n  \"level\": \"beginner\",\n  \"priceXtr\": 100,\n  \"coverUrl\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Операция владельца курса. PUT заменяет метаданные draft. Для платной публикации нужны все готовые видео и минимум один бесплатный и один платный урок.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Силовая база\",\n  \"description\": \"Техника и тренировочные видео\",\n  \"category\": \"strength\",\n  \"level\": \"beginner\",\n  \"priceXtr\": 100,\n  \"coverUrl\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Операция владельца курса. PUT заменяет метаданные draft. Для платной публикации нужны все готовые видео и минимум один бесплатный и один платный урок.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"title\": \"Силовая база\",\n  \"description\": \"Техника и тренировочные видео\",\n  \"category\": \"strength\",\n  \"level\": \"beginner\",\n  \"priceXtr\": 100,\n  \"coverUrl\": null,\n  \"status\": \"draft\",\n  \"createdAt\": \"2026-12-07T12:00:00Z\",\n  \"updatedAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Добавить бесплатный урок",
+          "request": {
+            "method": "POST",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}/lessons",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Бесплатное введение\",\n  \"position\": 1,\n  \"isPreview\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.environment.set('previewLessonId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}/lessons",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Бесплатное введение\",\n  \"position\": 1,\n  \"isPreview\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440002\",\n  \"courseId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"title\": \"Введение\",\n  \"position\": 1,\n  \"isPreview\": true,\n  \"videoReady\": true,\n  \"durationSeconds\": 120,\n  \"sizeBytes\": 10000000,\n  \"createdAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Добавить платный урок",
+          "request": {
+            "method": "POST",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}/lessons",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Основная тренировка\",\n  \"position\": 2,\n  \"isPreview\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.environment.set('paidLessonId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}/lessons",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Основная тренировка\",\n  \"position\": 2,\n  \"isPreview\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440002\",\n  \"courseId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"title\": \"Введение\",\n  \"position\": 1,\n  \"isPreview\": true,\n  \"videoReady\": true,\n  \"durationSeconds\": 120,\n  \"sizeBytes\": 10000000,\n  \"createdAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Видео превью — выбрать binary MP4",
+          "request": {
+            "method": "PUT",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/lessons/{{previewLessonId}}/video",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "video/mp4"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": null
+              }
+            },
+            "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/lessons/{{previewLessonId}}/video",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "video/mp4"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "file",
+                  "file": {
+                    "src": null
+                  }
+                },
+                "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440002\",\n  \"courseId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"title\": \"Введение\",\n  \"position\": 1,\n  \"isPreview\": true,\n  \"videoReady\": true,\n  \"durationSeconds\": 120,\n  \"sizeBytes\": 10000000,\n  \"createdAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Платное видео — выбрать binary MP4",
+          "request": {
+            "method": "PUT",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/lessons/{{paidLessonId}}/video",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "video/mp4"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": null
+              }
+            },
+            "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/lessons/{{paidLessonId}}/video",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "video/mp4"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "file",
+                  "file": {
+                    "src": null
+                  }
+                },
+                "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440002\",\n  \"courseId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"title\": \"Введение\",\n  \"position\": 1,\n  \"isPreview\": true,\n  \"videoReady\": true,\n  \"durationSeconds\": 120,\n  \"sizeBytes\": 10000000,\n  \"createdAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Опубликовать",
+          "request": {
+            "method": "POST",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}/publish",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Операция владельца курса. PUT заменяет метаданные draft. Для платной публикации нужны все готовые видео и минимум один бесплатный и один платный урок.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}/publish",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Операция владельца курса. PUT заменяет метаданные draft. Для платной публикации нужны все готовые видео и минимум один бесплатный и один платный урок.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"title\": \"Силовая база\",\n  \"description\": \"Техника и тренировочные видео\",\n  \"category\": \"strength\",\n  \"level\": \"beginner\",\n  \"priceXtr\": 100,\n  \"coverUrl\": null,\n  \"status\": \"published\",\n  \"createdAt\": \"2026-12-07T12:00:00Z\",\n  \"updatedAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Продажи и начисления",
+          "request": {
+            "method": "GET",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/sales?limit=20&offset=0",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Учёт продаж/начислений. Автоматического вывода денег нет.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/sales?limit=20&offset=0",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Учёт продаж/начислений. Автоматического вывода денег нет.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"550e8400-e29b-41d4-a716-446655440003\",\n      \"buyerId\": \"550e8400-e29b-41d4-a716-446655440004\",\n      \"courseId\": \"550e8400-e29b-41d4-a716-446655440000\",\n      \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n      \"title\": \"Силовая база\",\n      \"amountXtr\": 100,\n      \"sellerAmountXtr\": 100,\n      \"idempotencyKey\": \"550e8400-e29b-41d4-a716-446655440005\",\n      \"invoiceLink\": \"https://t.me/$EXAMPLE_NOT_REAL\",\n      \"status\": \"paid\",\n      \"createdAt\": \"2026-12-07T12:00:00Z\",\n      \"expiresAt\": \"2026-12-07T12:30:00Z\",\n      \"paidAt\": \"2026-12-07T12:00:00Z\"\n    }\n  ],\n  \"limit\": 20,\n  \"offset\": 0,\n  \"hasMore\": false,\n  \"paidSales\": 1,\n  \"grossXtr\": 100,\n  \"sellerAccruedXtr\": 100,\n  \"payoutsAutomated\": false\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Архивировать — выполнять последним",
+          "request": {
+            "method": "POST",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}/archive",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Операция владельца курса. PUT заменяет метаданные draft. Для платной публикации нужны все готовые видео и минимум один бесплатный и один платный урок.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/courses/{{courseId}}/archive",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Операция владельца курса. PUT заменяет метаданные draft. Для платной публикации нужны все готовые видео и минимум один бесплатный и один платный урок.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"title\": \"Силовая база\",\n  \"description\": \"Техника и тренировочные видео\",\n  \"category\": \"strength\",\n  \"level\": \"beginner\",\n  \"priceXtr\": 100,\n  \"coverUrl\": null,\n  \"status\": \"archived\",\n  \"createdAt\": \"2026-12-07T12:00:00Z\",\n  \"updatedAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Изменить урок черновика",
+          "request": {
+            "method": "PUT",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/lessons/{{previewLessonId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Бесплатное введение\",\n  \"position\": 1,\n  \"isPreview\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/lessons/{{previewLessonId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Бесплатное введение\",\n  \"position\": 1,\n  \"isPreview\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440002\",\n  \"courseId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"title\": \"Введение\",\n  \"position\": 1,\n  \"isPreview\": true,\n  \"videoReady\": true,\n  \"durationSeconds\": 120,\n  \"sizeBytes\": 10000000,\n  \"createdAt\": \"2026-12-07T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Удалить урок черновика — по необходимости",
+          "request": {
+            "method": "DELETE",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/lessons/{{previewLessonId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 204',()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/creator/lessons/{{previewLessonId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Только собственный draft. Загрузка: Body → binary, выбрать MP4/H.264 с необязательным AAC, Content-Type video/mp4. Повторный upload в заполненный урок — 409. Метаданные/удаление недоступны после публикации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "cookie": [],
+              "body": "",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Витрина и просмотр",
+      "item": [
+        {
+          "name": "Каталог",
+          "request": {
+            "method": "GET",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/courses?limit=20&offset=0&q=Силовая&category=strength",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Список с limit/offset/hasMore. Каталог только published, кабинет только свои, библиотека только оплаченные.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/courses?limit=20&offset=0&q=Силовая&category=strength",
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Список с limit/offset/hasMore. Каталог только published, кабинет только свои, библиотека только оплаченные.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n      \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n      \"title\": \"Силовая база\",\n      \"description\": \"Техника и тренировочные видео\",\n      \"category\": \"strength\",\n      \"level\": \"beginner\",\n      \"priceXtr\": 100,\n      \"coverUrl\": null,\n      \"status\": \"published\",\n      \"createdAt\": \"2026-12-07T12:00:00Z\",\n      \"updatedAt\": \"2026-12-07T12:00:00Z\"\n    }\n  ],\n  \"limit\": 20,\n  \"offset\": 0,\n  \"hasMore\": false\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Карточка курса",
+          "request": {
+            "method": "GET",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/courses/{{courseId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Карточка курса. Сервер вычисляет canWatch; исходные пути файлов отсутствуют.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/courses/{{courseId}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Карточка курса. Сервер вычисляет canWatch; исходные пути файлов отсутствуют.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"course\": {\n    \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n    \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n    \"title\": \"Силовая база\",\n    \"description\": \"Техника и тренировочные видео\",\n    \"category\": \"strength\",\n    \"level\": \"beginner\",\n    \"priceXtr\": 100,\n    \"coverUrl\": null,\n    \"status\": \"published\",\n    \"createdAt\": \"2026-12-07T12:00:00Z\",\n    \"updatedAt\": \"2026-12-07T12:00:00Z\"\n  },\n  \"lessons\": [\n    {\n      \"id\": \"550e8400-e29b-41d4-a716-446655440002\",\n      \"courseId\": \"550e8400-e29b-41d4-a716-446655440000\",\n      \"title\": \"Введение\",\n      \"position\": 1,\n      \"isPreview\": true,\n      \"videoReady\": true,\n      \"durationSeconds\": 120,\n      \"sizeBytes\": 10000000,\n      \"createdAt\": \"2026-12-07T12:00:00Z\",\n      \"canWatch\": true\n    }\n  ],\n  \"isPurchased\": false\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Бесплатный плеер",
+          "request": {
+            "method": "POST",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/lessons/{{previewLessonId}}/playback",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Короткая ссылка плеера; платный контент требует право покупки/авторства. Обновлять через 300 секунд.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.environment.set('playbackUrl', pm.response.json().url);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/lessons/{{previewLessonId}}/playback",
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Короткая ссылка плеера; платный контент требует право покупки/авторства. Обновлять через 300 секунд.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"url\": \"http://localhost:8082/api/v1/marketplace/lessons/550e8400-e29b-41d4-a716-446655440002/video?ticket=EXAMPLE_NOT_VALID\",\n  \"expiresIn\": 300,\n  \"contentType\": \"video/mp4\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Байты видео",
+          "request": {
+            "method": "GET",
+            "url": "{{playbackUrl}}",
+            "header": [
+              {
+                "key": "Range",
+                "value": "bytes=0-1023"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Бинарное MP4, Range. JSON-пример не содержит реальные байты видео.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 206', () => pm.response.to.have.status(206));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "206 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{playbackUrl}}",
+                "header": [
+                  {
+                    "key": "Range",
+                    "value": "bytes=0-1023"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Бинарное MP4, Range. JSON-пример не содержит реальные байты видео.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "Partial Content",
+              "code": 206,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "video/mp4"
+                }
+              ],
+              "cookie": [],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "Платный плеер — после покупки или от имени автора",
+          "request": {
+            "method": "POST",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/lessons/{{paidLessonId}}/playback",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Короткая ссылка плеера; платный контент требует право покупки/авторства. Обновлять через 300 секунд.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.environment.set('playbackUrl', pm.response.json().url);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/lessons/{{paidLessonId}}/playback",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Короткая ссылка плеера; платный контент требует право покупки/авторства. Обновлять через 300 секунд.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"url\": \"http://localhost:8082/api/v1/marketplace/lessons/550e8400-e29b-41d4-a716-446655440002/video?ticket=EXAMPLE_NOT_VALID\",\n  \"expiresIn\": 300,\n  \"contentType\": \"video/mp4\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Покупка",
+      "item": [
+        {
+          "name": "Купить курс — под аккаунтом другого пользователя",
+          "request": {
+            "method": "POST",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/courses/{{courseId}}/checkout",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Войдите через Accounts V2 другим Telegram-пользователем. Откройте order.invoiceLink через Telegram.WebApp.openInvoice. После оплаты проверьте order до status=paid. Для повторов того же checkout используйте тот же UUID Idempotency-Key. {{$guid}} меняется при каждом Send.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200)pm.environment.set('orderId',pm.response.json().order.id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/courses/{{courseId}}/checkout",
+                "header": [
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Войдите через Accounts V2 другим Telegram-пользователем. Откройте order.invoiceLink через Telegram.WebApp.openInvoice. После оплаты проверьте order до status=paid. Для повторов того же checkout используйте тот же UUID Idempotency-Key. {{$guid}} меняется при каждом Send.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"order\": {\n    \"id\": \"550e8400-e29b-41d4-a716-446655440003\",\n    \"buyerId\": \"550e8400-e29b-41d4-a716-446655440004\",\n    \"courseId\": \"550e8400-e29b-41d4-a716-446655440000\",\n    \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n    \"title\": \"Силовая база\",\n    \"amountXtr\": 100,\n    \"sellerAmountXtr\": 100,\n    \"idempotencyKey\": \"550e8400-e29b-41d4-a716-446655440005\",\n    \"invoiceLink\": \"https://t.me/$EXAMPLE_NOT_REAL\",\n    \"status\": \"pending\",\n    \"createdAt\": \"2026-12-07T12:00:00Z\",\n    \"expiresAt\": \"2026-12-07T12:30:00Z\",\n    \"paidAt\": null\n  },\n  \"currency\": \"XTR\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Статус заказа",
+          "request": {
+            "method": "GET",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/orders/{{orderId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Статус заказа текущего покупателя. Только paid открывает доступ.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/orders/{{orderId}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Статус заказа текущего покупателя. Только paid открывает доступ.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"order\": {\n    \"id\": \"550e8400-e29b-41d4-a716-446655440003\",\n    \"buyerId\": \"550e8400-e29b-41d4-a716-446655440004\",\n    \"courseId\": \"550e8400-e29b-41d4-a716-446655440000\",\n    \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n    \"title\": \"Силовая база\",\n    \"amountXtr\": 100,\n    \"sellerAmountXtr\": 100,\n    \"idempotencyKey\": \"550e8400-e29b-41d4-a716-446655440005\",\n    \"invoiceLink\": \"https://t.me/$EXAMPLE_NOT_REAL\",\n    \"status\": \"pending\",\n    \"createdAt\": \"2026-12-07T12:00:00Z\",\n    \"expiresAt\": \"2026-12-07T12:30:00Z\",\n    \"paidAt\": null\n  },\n  \"currency\": \"XTR\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Мои покупки",
+          "request": {
+            "method": "GET",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/me/library?limit=20&offset=0",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Список с limit/offset/hasMore. Каталог только published, кабинет только свои, библиотека только оплаченные.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/me/library?limit=20&offset=0",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Список с limit/offset/hasMore. Каталог только published, кабинет только свои, библиотека только оплаченные.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n      \"authorId\": \"550e8400-e29b-41d4-a716-446655440001\",\n      \"title\": \"Силовая база\",\n      \"description\": \"Техника и тренировочные видео\",\n      \"category\": \"strength\",\n      \"level\": \"beginner\",\n      \"priceXtr\": 100,\n      \"coverUrl\": null,\n      \"status\": \"published\",\n      \"createdAt\": \"2026-12-07T12:00:00Z\",\n      \"updatedAt\": \"2026-12-07T12:00:00Z\"\n    }\n  ],\n  \"limit\": 20,\n  \"offset\": 0,\n  \"hasMore\": false\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Health",
+      "item": [
+        {
+          "name": "Accounts готов",
+          "request": {
+            "method": "GET",
+            "url": "{{accountsUrl}}/api/v1/health/ready",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Проверка процесса/зависимостей; без авторизации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{accountsUrl}}/api/v1/health/ready",
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Проверка процесса/зависимостей; без авторизации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"ready\",\n  \"service\": \"accounts-service\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Marketplace live",
+          "request": {
+            "method": "GET",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/health/live",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Проверка процесса/зависимостей; без авторизации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/health/live",
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Проверка процесса/зависимостей; без авторизации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"ok\",\n  \"service\": \"marketplace-service\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Marketplace ready",
+          "request": {
+            "method": "GET",
+            "url": "{{marketplaceUrl}}/api/v1/marketplace/health/ready",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Проверка процесса/зависимостей; без авторизации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 — пример ответа (не live)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{marketplaceUrl}}/api/v1/marketplace/health/ready",
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Проверка процесса/зависимостей; без авторизации.\n\nExamples ниже — иллюстрации контракта, не результаты реальных продаж; EXAMPLE_* токены не действуют."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"ready\",\n  \"service\": \"marketplace-service\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

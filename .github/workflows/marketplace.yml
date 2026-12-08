@@ -1,0 +1,63 @@
+name: Accounts V2 and Marketplace
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        project: [Regservis, marketplace-service]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    services:
+      postgres:
+        image: postgres:17.2-bookworm
+        env:
+          POSTGRES_DB: sportpj_test
+          POSTGRES_USER: sportpj_test
+          POSTGRES_PASSWORD: isolated_test_only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sportpj_test -d sportpj_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://sportpj_test:isolated_test_only@localhost:5432/sportpj_test
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: dtolnay/rust-toolchain@1.88.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2.7.8
+        with:
+          workspaces: ${{ matrix.project }}
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --all-targets -- --include-ignored
+      - run: cargo build --locked --release
+      - name: Deployment helper safety tests
+        if: matrix.project == 'marketplace-service'
+        run: python3 -m unittest discover -s tests -p test_deploy_tools.py -v
+  containers:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: marketplace-service
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: docker/setup-buildx-action@v3.8.0
+      - run: docker compose --env-file .env.example -f infrastructure/compose.dev.yaml config --quiet
+      - run: docker compose --env-file infrastructure/vps.env.example -f infrastructure/compose.yaml config --quiet
+      - run: docker compose -p sportpj-marketplace-e2e --env-file .env.example -f infrastructure/compose.dev.yaml build
+      - name: Real MP4 and Accounts V2 smoke
+        shell: pwsh
+        run: ./tests/smoke-compose.ps1 -SkipBuild
+      - name: Stop isolated smoke deployment
+        if: always()
+        run: docker compose -p sportpj-marketplace-e2e --env-file .env.example -f infrastructure/compose.dev.yaml -f tests/compose.smoke.yaml down
+      - run: npx --yes @redocly/cli@1.34.5 lint contracts/marketplace.openapi.json contracts/accounts-v2.openapi.json
