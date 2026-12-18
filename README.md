@@ -13,3 +13,5 @@
 Все файлы маркетплейса собраны в `marketplace-service/`: код, Compose, env-шаблоны, контракты, Postman, документация и архивы передачи. Исключение — GitHub Actions workflow в `.github/workflows/marketplace.yml`, поскольку GitHub запускает его только из корня репозитория. Доработки Accounts V2 остаются в своём сервисе `Regservis`.
 
 Для локальной разработки из `marketplace-service` используйте `infrastructure/compose.dev.yaml` (поднимает также соседний Regservis). Для существующего VPS — `infrastructure/compose.yaml` (только маркетплейс, существующий Accounts не пересоздаёт). Инструкции находятся внутри папки маркетплейса.
+
+_-_
