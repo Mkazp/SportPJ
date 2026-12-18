@@ -67,12 +67,12 @@ impl TelegramVerifier for Verifier {
 }
 
 fn app(blocked: bool) -> (axum::Router, String, Uuid) {
-    let id = Uuid::new_v4();
+    let id = Uuid::from_u128(1);
     let now = Utc::now();
     let repo: Arc<dyn AccountRepository> = Arc::new(Repo {
         user: User {
             id,
-            telegram_id: 123,
+            telegram_id: 1,
             username: None,
             display_name: "Автор".into(),
             avatar_url: None,
@@ -87,13 +87,13 @@ fn app(blocked: bool) -> (axum::Router, String, Uuid) {
     });
     let tokens: Arc<dyn AccessTokenProvider> = Arc::new(
         JwtTokenProvider::new(&"j".repeat(32), "issuer".into(), "audience".into(), 900)
-            .unwrap_or_else(|_| unreachable!()),
+            .unwrap_or_else(|error| panic!("{error}")),
     );
-    let token = tokens.issue(id, now).unwrap_or_else(|_| unreachable!());
+    let token = tokens.issue(id, now).unwrap_or_else(|error| panic!("{error}"));
     let state = AppState {
         auth: Arc::new(
             AuthService::new(repo.clone(), Arc::new(Verifier), tokens.clone(), 3600)
-                .unwrap_or_else(|_| unreachable!()),
+                .unwrap_or_else(|error| panic!("{error}")),
         ),
         profile: Arc::new(ProfileFacade::new(repo.clone())),
         repository: repo,
@@ -105,7 +105,7 @@ fn app(blocked: bool) -> (axum::Router, String, Uuid) {
             &["http://a.test".into(), "http://b.test".into()],
             Some("s".repeat(32)),
         )
-        .unwrap_or_else(|_| unreachable!()),
+        .unwrap_or_else(|error| panic!("{error}")),
         token,
         id,
     )
@@ -124,9 +124,9 @@ async fn introspection_requires_service_key_and_rejects_blocked_users() {
             }
             let response = app
                 .clone()
-                .oneshot(r.body(Body::empty()).unwrap_or_else(|_| unreachable!()))
+                .oneshot(r.body(Body::empty()).unwrap_or_else(|error| panic!("{error}")))
                 .await
-                .unwrap_or_else(|_| unreachable!());
+                .unwrap_or_else(|error| panic!("{error}"));
             let expected = if key.as_deref() != Some(&"s".repeat(32)) {
                 StatusCode::UNAUTHORIZED
             } else if blocked {
@@ -147,17 +147,17 @@ async fn public_creator_hides_telegram_id_and_cors_accepts_multiple_origins() {
             Request::builder()
                 .uri(format!("/api/v2/users/{id}/creator"))
                 .body(Body::empty())
-                .unwrap_or_else(|_| unreachable!()),
+                .unwrap_or_else(|error| panic!("{error}")),
         )
         .await
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(response.status(), StatusCode::OK);
     let body: serde_json::Value = serde_json::from_slice(
         &to_bytes(response.into_body(), 8192)
             .await
-            .unwrap_or_else(|_| unreachable!()),
+            .unwrap_or_else(|error| panic!("{error}")),
     )
-    .unwrap_or_else(|_| unreachable!());
+    .unwrap_or_else(|error| panic!("{error}"));
     assert!(body.get("telegramId").is_none());
     assert_eq!(body["displayName"], "Автор");
     for origin in ["http://a.test", "http://b.test"] {
@@ -170,17 +170,17 @@ async fn public_creator_hides_telegram_id_and_cors_accepts_multiple_origins() {
                     .header("origin", origin)
                     .header("access-control-request-method", "POST")
                     .body(Body::empty())
-                    .unwrap_or_else(|_| unreachable!()),
+                    .unwrap_or_else(|error| panic!("{error}")),
             )
             .await
-            .unwrap_or_else(|_| unreachable!());
+            .unwrap_or_else(|error| panic!("{error}"));
         assert_eq!(r.headers()["access-control-allow-origin"], origin);
     }
 }
 #[test]
 fn creator_bio_limits() {
     let profile = CreatorProfile {
-        user_id: Uuid::new_v4(),
+        user_id: Uuid::from_u128(1),
         headline: "Автор".into(),
         bio: "а".repeat(2001),
         updated_at: Utc::now(),

@@ -82,7 +82,6 @@ impl TelegramHttp {
         method: &str,
         body: serde_json::Value,
     ) -> Result<serde_json::Value, Error> {
-        // Never log reqwest errors: their URL contains the bot credential.
         let r = self
             .client
             .post(format!(

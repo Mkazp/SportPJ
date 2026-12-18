@@ -6,8 +6,8 @@ use uuid::Uuid;
 
 #[test]
 fn paid_media_never_leaks_to_anonymous_or_other_user() {
-    let author = Uuid::new_v4();
-    let buyer = Uuid::new_v4();
+    let author = Uuid::from_u128(1);
+    let buyer = Uuid::from_u128(2);
     assert!(!can_watch("published", 100, false, author, None, false));
     assert!(!can_watch("draft", 100, true, author, None, false));
     assert!(can_watch("published", 100, true, author, None, false));

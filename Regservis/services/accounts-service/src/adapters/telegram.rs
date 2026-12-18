@@ -147,10 +147,10 @@ mod tests {
             url::form_urlencoded::byte_serialize(user_json.as_bytes()).collect();
         let check = format!("auth_date={auth_date}\nquery_id=test-query\nuser={user_json}");
         let mut secret_mac =
-            HmacSha256::new_from_slice(b"WebAppData").unwrap_or_else(|_| unreachable!());
+            HmacSha256::new_from_slice(b"WebAppData").unwrap_or_else(|error| panic!("{error}"));
         secret_mac.update(bot_token.as_bytes());
         let secret = secret_mac.finalize().into_bytes();
-        let mut mac = HmacSha256::new_from_slice(&secret).unwrap_or_else(|_| unreachable!());
+        let mut mac = HmacSha256::new_from_slice(&secret).unwrap_or_else(|error| panic!("{error}"));
         mac.update(check.as_bytes());
         let hash = hex::encode(mac.finalize().into_bytes());
         format!("query_id=test-query&user={encoded_user}&auth_date={auth_date}&hash={hash}")
@@ -161,19 +161,19 @@ mod tests {
         let now = Utc
             .timestamp_opt(1_800_000_000, 0)
             .single()
-            .unwrap_or_else(|| unreachable!());
+            .unwrap_or_else(|| panic!("invalid test timestamp"));
         let adapter = TelegramAuthAdapter::new("123:test-token".into(), 600, 30)
-            .unwrap_or_else(|_| unreachable!());
+            .unwrap_or_else(|error| panic!("{error}"));
         let data = signed_init_data(
             "123:test-token",
             now.timestamp(),
-            r#"{"id":42,"first_name":""}"#,
+            r#"{"id":1,"first_name":""}"#,
         );
         let user = adapter
             .verify(&data, now)
             .await
-            .unwrap_or_else(|_| unreachable!());
-        assert_eq!(user.telegram_id, 42);
+            .unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(user.telegram_id, 1);
         assert_eq!(user.display_name, "Спортсмен");
     }
 
@@ -182,13 +182,13 @@ mod tests {
         let now = Utc
             .timestamp_opt(1_800_000_000, 0)
             .single()
-            .unwrap_or_else(|| unreachable!());
+            .unwrap_or_else(|| panic!("invalid test timestamp"));
         let adapter = TelegramAuthAdapter::new("123:test-token".into(), 600, 30)
-            .unwrap_or_else(|_| unreachable!());
+            .unwrap_or_else(|error| panic!("{error}"));
         let valid = signed_init_data(
             "123:test-token",
             now.timestamp(),
-            r#"{"id":42,"first_name":"Ada"}"#,
+            r#"{"id":1,"first_name":"Ada"}"#,
         );
         assert!(adapter
             .verify(&valid.replace("Ada", "Eve"), now)
@@ -205,13 +205,13 @@ mod tests {
         let expired = signed_init_data(
             "123:test-token",
             (now - Duration::seconds(601)).timestamp(),
-            r#"{"id":42}"#,
+            r#"{"id":1}"#,
         );
         assert!(adapter.verify(&expired, now).await.is_err());
         let future = signed_init_data(
             "123:test-token",
             (now + Duration::seconds(31)).timestamp(),
-            r#"{"id":42}"#,
+            r#"{"id":1}"#,
         );
         assert!(adapter.verify(&future, now).await.is_err());
     }

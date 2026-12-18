@@ -67,7 +67,6 @@ pub fn path(root: &Path, key: Uuid) -> PathBuf {
     root.join(format!("{key}.mp4"))
 }
 
-// RAII removes abandoned uploads on disconnect, timeout, invalid media and task cancellation.
 struct PendingFile {
     path: PathBuf,
     committed: bool,

@@ -33,15 +33,15 @@ impl Accounts for Identities {
         if self.unavailable {
             return Err(Error::Unavailable);
         }
-        let id = match t {
-            "author" => self.author,
-            "buyer" => self.buyer,
-            "outsider" => self.outsider,
+        let (id, telegram_id) = match t {
+            "author" => (self.author, 1),
+            "buyer" => (self.buyer, 2),
+            "outsider" => (self.outsider, 3),
             _ => return Err(Error::Unauthorized),
         };
         Ok(Identity {
             user_id: id,
-            telegram_id: if t == "buyer" { 1002 } else { 1001 },
+            telegram_id,
             display_name: t.into(),
             avatar_url: None,
             status: "active".into(),
@@ -123,9 +123,9 @@ async fn call(
 async fn marketplace_lifecycle_and_payment_security(pool: PgPool) {
     let repo = Repository { pool };
     let temp = tempfile::tempdir().unwrap();
-    let author = Uuid::new_v4();
-    let buyer = Uuid::new_v4();
-    let outsider = Uuid::new_v4();
+    let author = Uuid::from_u128(1);
+    let buyer = Uuid::from_u128(2);
+    let outsider = Uuid::from_u128(3);
     let bot = Arc::new(Bot::default());
     let state = AppState {
         repo: repo.clone(),
@@ -254,7 +254,7 @@ async fn marketplace_lifecycle_and_payment_security(pool: PgPool) {
     )
     .await;
     assert_eq!(checkout["order"]["id"], again["order"]["id"]);
-    let payload = json!({"update_id":1,"message":{"from":{"id":1002},"successful_payment":{"currency":"XTR","total_amount":100,"invoice_payload":order,"telegram_payment_charge_id":"test-charge"}}});
+    let payload = json!({"update_id":1,"message":{"from":{"id":2},"successful_payment":{"currency":"XTR","total_amount":100,"invoice_payload":order,"telegram_payment_charge_id":"test-charge"}}});
     let webhook = "/api/v1/marketplace/telegram/webhook";
     let secret = "w".repeat(32);
     assert_eq!(
@@ -279,12 +279,12 @@ async fn marketplace_lifecycle_and_payment_security(pool: PgPool) {
         StatusCode::FORBIDDEN
     );
     assert!(!repo
-        .claim_precheckout(order, 777, 100, "XTR", "bad-actor")
+        .claim_precheckout(order, 3, 100, "XTR", "bad-actor")
         .await
         .unwrap());
     let (a, b) = tokio::join!(
-        repo.claim_precheckout(order, 1002, 100, "XTR", "query-a"),
-        repo.claim_precheckout(order, 1002, 100, "XTR", "query-b")
+        repo.claim_precheckout(order, 2, 100, "XTR", "query-a"),
+        repo.claim_precheckout(order, 2, 100, "XTR", "query-b")
     );
     assert_ne!(a.unwrap(), b.unwrap());
     for _ in 0..2 {
@@ -377,9 +377,9 @@ async fn dependency_failure_cors_and_invalid_input(pool: PgPool) {
     let app = router(AppState {
         repo: Repository { pool },
         accounts: Arc::new(Identities {
-            author: Uuid::new_v4(),
-            buyer: Uuid::new_v4(),
-            outsider: Uuid::new_v4(),
+            author: Uuid::from_u128(1),
+            buyer: Uuid::from_u128(2),
+            outsider: Uuid::from_u128(3),
             unavailable: true,
         }),
         telegram: Arc::new(Bot::default()),

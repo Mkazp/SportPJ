@@ -10,7 +10,7 @@ use sqlx::PgPool;
 async fn migration_user_uniqueness_and_session_rotation(pool: PgPool) {
     let repository = PostgresAccountRepository::from_pool(pool);
     let input = VerifiedTelegramUser {
-        telegram_id: 1001,
+        telegram_id: 1,
         username: Some("athlete".into()),
         display_name: "Athlete".into(),
         avatar_url: None,
@@ -19,8 +19,8 @@ async fn migration_user_uniqueness_and_session_rotation(pool: PgPool) {
         repository.upsert_telegram_user(&input),
         repository.upsert_telegram_user(&input)
     );
-    let first = first.unwrap_or_else(|_| unreachable!());
-    let second = second.unwrap_or_else(|_| unreachable!());
+    let first = first.unwrap_or_else(|error| panic!("{error}"));
+    let second = second.unwrap_or_else(|error| panic!("{error}"));
     assert_ne!(first.is_new, second.is_new);
     assert_eq!(first.user.id, second.user.id);
     let creator = accounts_service::domain::CreatorProfile {
@@ -32,12 +32,12 @@ async fn migration_user_uniqueness_and_session_rotation(pool: PgPool) {
     repository
         .save_creator_profile(&creator)
         .await
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(
         repository
             .creator_profile(first.user.id)
             .await
-            .unwrap_or_else(|_| unreachable!())
+            .unwrap_or_else(|error| panic!("{error}"))
             .map(|p| p.headline),
         Some("Тренер".into())
     );
@@ -47,11 +47,11 @@ async fn migration_user_uniqueness_and_session_rotation(pool: PgPool) {
     repository
         .create_session(first.user.id, &old_hash, Utc::now() + Duration::hours(1))
         .await
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     assert!(repository
         .rotate_session(&old_hash, &new_hash, Utc::now() + Duration::hours(1))
         .await
-        .unwrap_or_else(|_| unreachable!())
+        .unwrap_or_else(|error| panic!("{error}"))
         .is_some());
     assert!(repository
         .rotate_session(
@@ -60,6 +60,6 @@ async fn migration_user_uniqueness_and_session_rotation(pool: PgPool) {
             Utc::now() + Duration::hours(1)
         )
         .await
-        .unwrap_or_else(|_| unreachable!())
+        .unwrap_or_else(|error| panic!("{error}"))
         .is_none());
 }

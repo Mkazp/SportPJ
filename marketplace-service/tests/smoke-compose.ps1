@@ -1,4 +1,3 @@
-# Test-only smoke run. Always uses the sample dummy environment and an isolated project.
 [CmdletBinding()]
 param([switch]$SkipBuild)
 $ErrorActionPreference='Stop'
@@ -31,7 +30,7 @@ function Api([string]$method,[string]$path,$data,$headers){
     if($null -ne $data){$requestArgs.ContentType='application/json';$requestArgs.Body=$data|ConvertTo-Json -Compress}
     Invoke-RestMethod @requestArgs
 }
-$testActor=800000000+[int](Get-Random -Maximum 100000000)
+$testActor=1
 $author=Login $testActor
 $headers=@{Authorization="Bearer $($author.accessToken)"}
 $creator=Invoke-RestMethod -Method Put 'http://localhost:58081/api/v2/users/me/creator-profile' -Headers $headers -ContentType 'application/json' -Body '{"headline":"Test trainer","bio":"Local integration smoke"}'

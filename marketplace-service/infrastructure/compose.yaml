@@ -1,4 +1,3 @@
-# VPS: starts only Marketplace; existing Accounts V2 stays in its own project.
 name: smart-strength-marketplace
 services:
   marketplace-db:

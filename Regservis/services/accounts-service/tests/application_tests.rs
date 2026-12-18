@@ -21,7 +21,7 @@ struct StubVerifier;
 impl TelegramVerifier for StubVerifier {
     async fn verify(&self, _: &str, _: DateTime<Utc>) -> Result<VerifiedTelegramUser, AppError> {
         Ok(VerifiedTelegramUser {
-            telegram_id: 42,
+            telegram_id: 1,
             username: None,
             display_name: "Спортсмен".into(),
             avatar_url: None,
@@ -55,7 +55,7 @@ impl AccountRepository for MemoryRepository {
         let is_new = guard.is_none();
         let now = Utc::now();
         let user = guard.clone().unwrap_or_else(|| User {
-            id: Uuid::new_v4(),
+            id: Uuid::from_u128(1),
             telegram_id: input.telegram_id,
             username: input.username.clone(),
             display_name: input.display_name.clone(),
@@ -161,26 +161,26 @@ async fn login_is_idempotent_and_refresh_is_single_use() {
     let repository: Arc<dyn AccountRepository> = Arc::new(MemoryRepository::new());
     let tokens: Arc<dyn AccessTokenProvider> = Arc::new(
         JwtTokenProvider::new(&"x".repeat(32), "issuer".into(), "audience".into(), 900)
-            .unwrap_or_else(|_| unreachable!()),
+            .unwrap_or_else(|error| panic!("{error}")),
     );
     let service = AuthService::new(repository, Arc::new(StubVerifier), tokens, 3600)
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     let now = Utc::now();
     let first = service
         .telegram_login("signed", now)
         .await
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     let second = service
         .telegram_login("signed", now)
         .await
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     assert!(first.is_new_user);
     assert!(!second.is_new_user);
     assert_eq!(first.user.id, second.user.id);
     let rotated = service
         .refresh(&first.refresh_token, now)
         .await
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     assert!(service.refresh(&first.refresh_token, now).await.is_err());
     assert!(service
         .logout(first.user.id, &rotated.refresh_token)
@@ -193,19 +193,19 @@ async fn profile_facade_validates_and_computes_completion() {
     let repository: Arc<dyn AccountRepository> = Arc::new(MemoryRepository::new());
     let created = repository
         .upsert_telegram_user(&VerifiedTelegramUser {
-            telegram_id: 42,
+            telegram_id: 1,
             username: None,
             display_name: "Спортсмен".into(),
             avatar_url: None,
         })
         .await
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     let facade = ProfileFacade::new(repository);
     assert!(
         !facade
             .get_me(created.user.id)
             .await
-            .unwrap_or_else(|_| unreachable!())
+            .unwrap_or_else(|error| panic!("{error}"))
             .training_profile_completed
     );
     assert!(facade

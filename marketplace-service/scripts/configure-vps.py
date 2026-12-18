@@ -1,4 +1,3 @@
-"""Prepare Marketplace settings; never regenerate existing database credentials."""
 import argparse
 import os
 from pathlib import Path
@@ -97,7 +96,7 @@ def configure(accounts_env, market_env, public_url, network, cors=None):
         backup = market_env.with_name(market_env.name + ".backup-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
         shutil.copy2(market_env, backup)
         os.chmod(backup, 0o600)
-    write_atomic(market_env, "# Private Marketplace settings; do not share.\n" + "".join(f"{k}={v}\n" for k, v in values.items()))
+    write_atomic(market_env, "".join(f"{k}={v}\n" for k, v in values.items()))
     updated = old_key != shared
     if updated:
         backup = accounts_env.with_name(accounts_env.name + ".backup-marketplace-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))

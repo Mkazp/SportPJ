@@ -291,7 +291,6 @@ impl Repository {
             if old.expires_at > Utc::now() {
                 return Ok(old);
             }
-            // Preserve the invoice payload even after expiry: a delayed legitimate success must still be honoured.
             return Err(Error::Conflict(
                 "previous checkout expired; contact support to reconcile before retry".into(),
             ));

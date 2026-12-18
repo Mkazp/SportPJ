@@ -1,4 +1,3 @@
-# Fresh IP HTTPS setup only. Do not overwrite an existing working Nginx server config.
 server {
     listen 80;
     server_name 2.27.46.152;

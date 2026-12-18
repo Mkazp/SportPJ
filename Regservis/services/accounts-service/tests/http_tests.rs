@@ -69,7 +69,7 @@ fn test_app() -> (axum::Router, Arc<dyn AccessTokenProvider>) {
     let repository: Arc<dyn AccountRepository> = Arc::new(NoopRepository);
     let tokens: Arc<dyn AccessTokenProvider> = Arc::new(
         JwtTokenProvider::new(&"t".repeat(32), "issuer".into(), "audience".into(), 900)
-            .unwrap_or_else(|_| unreachable!()),
+            .unwrap_or_else(|error| panic!("{error}")),
     );
     let auth = Arc::new(
         AuthService::new(
@@ -78,7 +78,7 @@ fn test_app() -> (axum::Router, Arc<dyn AccessTokenProvider>) {
             tokens.clone(),
             3600,
         )
-        .unwrap_or_else(|_| unreachable!()),
+        .unwrap_or_else(|error| panic!("{error}")),
     );
     let app = router(
         AppState {
@@ -89,7 +89,7 @@ fn test_app() -> (axum::Router, Arc<dyn AccessTokenProvider>) {
         },
         &[],
     )
-    .unwrap_or_else(|_| unreachable!());
+    .unwrap_or_else(|error| panic!("{error}"));
     (app, tokens)
 }
 
@@ -101,10 +101,10 @@ async fn protected_route_requires_bearer_token() {
             Request::builder()
                 .uri("/api/v1/users/me")
                 .body(Body::empty())
-                .unwrap_or_else(|_| unreachable!()),
+                .unwrap_or_else(|error| panic!("{error}")),
         )
         .await
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }
 
@@ -112,8 +112,8 @@ async fn protected_route_requires_bearer_token() {
 async fn invalid_training_profile_returns_422_before_persistence() {
     let (app, tokens) = test_app();
     let token = tokens
-        .issue(Uuid::new_v4(), Utc::now())
-        .unwrap_or_else(|_| unreachable!());
+        .issue(Uuid::from_u128(1), Utc::now())
+        .unwrap_or_else(|error| panic!("{error}"));
     let response = app
         .oneshot(
             Request::builder()
@@ -122,9 +122,9 @@ async fn invalid_training_profile_returns_422_before_persistence() {
                 .header("authorization", format!("Bearer {token}"))
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"age":13}"#))
-                .unwrap_or_else(|_| unreachable!()),
+                .unwrap_or_else(|error| panic!("{error}")),
         )
         .await
-        .unwrap_or_else(|_| unreachable!());
+        .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
 }

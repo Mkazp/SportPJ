@@ -66,7 +66,6 @@ async fn apply(
 ) -> Result<(), Error> {
     let id = Uuid::parse_str(&p.invoice_payload).map_err(|_| Error::BadRequest)?;
     let order = state.repo.order(id).await?;
-    // RefundedPayment may be a service message from the bot; the stored charge/order match is authoritative.
     let telegram = if refund {
         order.telegram_id
     } else {

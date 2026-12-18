@@ -1,4 +1,3 @@
-"""Inspect webhook; install only when no other endpoint exists and operator explicitly requests it."""
 import argparse
 from pathlib import Path
 import json

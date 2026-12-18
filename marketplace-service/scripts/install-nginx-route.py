@@ -1,4 +1,3 @@
-"""Add the Marketplace route to the existing single HTTPS listener; validate and roll back on failure."""
 import argparse
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,7 +17,6 @@ def install(config, snippet, nginx="nginx", systemctl="systemctl"):
     if text.count(marker) > 1:
         raise ValueError("Duplicate managed includes; refusing to edit")
     if marker not in text:
-        # Deliberately refuse complex configs rather than inserting into an unrelated server.
         listeners = list(re.finditer(r"(?m)^\s*listen\s+443\s+ssl[^;]*;[^\S\n]*$", text))
         if len(listeners) != 1:
             raise ValueError("Expected one 'listen 443 ssl;' line; configure the include manually inside the correct HTTPS server")
@@ -39,7 +37,6 @@ def install(config, snippet, nginx="nginx", systemctl="systemctl"):
             snippet.unlink(missing_ok=True)
         else:
             snippet.write_bytes(previous_snippet)
-        # nginx -t/reload failure does not stop the running old configuration.
         raise
     return backup
 
